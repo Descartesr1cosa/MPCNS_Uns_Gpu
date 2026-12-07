@@ -1,0 +1,76 @@
+{
+  "status": "passed",
+  "directory": "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711",
+  "commands": [
+    {
+      "command": [
+        "bash",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/tools/run.sh",
+        "prepare",
+        "--name",
+        "workflow_legacy_1796663294033369711",
+        "--ncube",
+        "4",
+        "--nr",
+        "12",
+        "--nsolid",
+        "3",
+        "--cpu-steps",
+        "3",
+        "--end-time",
+        "1"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "bash",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/tools/run.sh",
+        "run",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711/mercury.bundle",
+        "--steps",
+        "3",
+        "--end-time",
+        "1",
+        "--compare",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711/mercury.bundle.cpu.state",
+        "--output",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711/gpu"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "bash",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/tools/run.sh",
+        "convert",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711/gpu/final.npz",
+        "--output",
+        "/workspace/case/Mercury4/tmp/run/workflow_legacy_1796663294033369711/converted"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_smoke/CASE/01_Meshgen/mpcns_pre"
+      ],
+      "returncode": 0
+    }
+  ],
+  "comparison": {
+    "time_abs": 0.0,
+    "U_H": {
+      "linf_abs": 2.220446049250313e-16,
+      "l2_relative": 3.5743309724927035e-17
+    },
+    "U_Na": {
+      "linf_abs": 6.938893903907228e-18,
+      "l2_relative": 6.506518643185427e-17
+    },
+    "Phi": {
+      "linf_abs": 1.7763568394002505e-15,
+      "l2_relative": 1.9190594580257184e-16
+    }
+  }
+}

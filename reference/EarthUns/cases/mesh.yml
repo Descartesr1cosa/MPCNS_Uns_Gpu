@@ -1,0 +1,16 @@
+# DEVELOPMENT mesh: 6 * 5^2 * 14 = 2100 cells, NOT a production magnetosphere grid.
+task: generate
+mesh_source: cubed_sphere
+cs_ncube: 5
+cs_nr: 14
+cs_nsolid: 0
+cs_r_in: 3.5
+cs_r_surf: 0
+cs_r_stretch: 1.12
+cs_ellipsoid: true
+cs_ell_lo: [-40, -25, -25]
+cs_ell_hi: [20, 25, 25]
+partition_method: rcb
+nproc: 1
+write_vtk: false
+output_dir: geometry

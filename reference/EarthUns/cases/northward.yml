@@ -1,0 +1,29 @@
+# Solar wind adapted from Paul et al. 2023, section 2.2, doi:10.1029/2023JA031718.
+# Right-handed GSM: +X toward Sun, solar wind toward -X; use quoted GSM IMF.
+# Independent short startup; not the paper's relaxed northward initialization.
+# Historical dense-plateau startup: the paper's 350 cm^-3 applies inside its
+# inner boundary, whereas its fluid domain initially has 1 cm^-3. See docs/EarthStructure.md.
+task: run
+nproc: 1
+geometry_dir: geometry
+output_dir: northward
+gamma: 1.6666666666666667
+sw_n_cc: 5
+sw_p_nPa: 0.007
+sw_u_kms: [-400, 0, 0]
+sw_B_nT: [0, -2.5, 5]
+earth_dipole_eq_nT: 30000
+earth_dipole_tilt_deg: 0
+earth_initialization: magnetosphere
+earth_inner_n_cc: 350
+earth_inner_p_nPa: 0.0048
+earth_transition_r: 8
+earth_transition_width: 2
+bc_default: farfield
+CFL: 0.35
+earth_end_time_s: 60
+max_Nstep: 300
+log_every: 25
+output_every: 0
+write_vtk: true
+earth_write_csv: true

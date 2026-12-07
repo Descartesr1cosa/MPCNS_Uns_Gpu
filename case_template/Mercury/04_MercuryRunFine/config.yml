@@ -1,0 +1,10 @@
+# 04 从细网格插值场续算。运行 ./MercuryUns 或 ./run.sh。
+task: run
+geometry_dir: ../03_MercuryRefine/geometry
+init_fields: ../03_MercuryRefine/geometry/fine_fields.unsb
+restart_checkpoint: ""       # 已开始的本阶段优先用 DATA/latest.npz / final.npz 继续。
+output_dir: DATA
+device: 0
+nproc: 1
+# 物理/数值参数与 02 共用，运行时长和输出控制独立。
+settings: [../02_MercuryRun/physics.txt, ../02_MercuryRun/numerics.txt, run.txt]

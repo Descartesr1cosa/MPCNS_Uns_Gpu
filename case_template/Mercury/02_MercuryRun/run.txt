@@ -1,0 +1,11 @@
+// 粗网格默认先积分到 t=25，作为 03 加密/插值的基础解。
+// max_Time 是绝对无量纲时间，时间单位 L_ref/U_ref 约 6.05 秒。
+// max_Nstep 是本次调用最多新增步数；两个限制先到即停，是否到目标见 DATA/report.json。
+double max_Time        25.0
+int    max_Nstep       1000000
+int    log_every       1000    // 诊断：时间、dt、GMRES、divB、显存和平均纯计算速度
+int    output_step     0       // 中间 ParaView 间隔；0 表示只输出初始与最终状态
+int    restart_step    2000    // 保存 latest.npz；write_fields=1 时也更新原格式场
+bool   write_vtk       1       // DATA/solution.pvd；细网格大量输出会耗时和占磁盘
+bool   write_fields    1       // DATA/fields_final.unsb，03 的必要输入
+bool   write_profile   1       // 逐步 steps.jsonl + GPU load_profile.json；不是 CPU 分区 cost_profile

@@ -1,0 +1,9 @@
+# 02 粗网格基础解。运行 ./MercuryUns（这里是 GPU 启动器）或 ./run.sh。
+task: run
+geometry_dir: ../01_Meshgen/geometry
+output_dir: DATA
+init_fields: ""            # 空：太阳风初始场；也可指定同一网格上的原格式 .unsb。
+restart_checkpoint: ""     # 原生 GPU 续算：DATA/latest.npz 或 DATA/final.npz。
+device: 0                  # CUDA 设备序号；每次只使用一张卡。
+nproc: 1
+settings: [physics.txt, numerics.txt, run.txt]

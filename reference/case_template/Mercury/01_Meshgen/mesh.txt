@@ -1,0 +1,14 @@
+//=============================================================================
+// Mercury coarse mesh: cubed-sphere solid shell r0..r1 + fluid out to the eccentric ellipsoid of the legacy setup.
+// Lengths in planet radii.  Partitioning: ../../partition.txt is shared, see config.yml.
+//=============================================================================
+string mesh_source        cubed_sphere
+int    cs_ncube           12              // cells per panel edge (legacy production mesh: 49)
+int    cs_nsolid          4               // solid radial layers between r0 and r1
+int    cs_nr              28              // total radial layers = solid + fluid (fluid: 24)
+double cs_r_in            0.8             // r0, inner boundary of the solid shell
+double cs_r_surf          1.0             // r1, planet surface = fluid/solid interface
+double cs_r_stretch       1.07            // growth rate of the fluid layer thickness (1.0 = uniform)
+bool   cs_ellipsoid       1               // outer boundary: ellipsoid through the box below
+string cs_ell_lo          -12 -10 -10     // x y z lower corner  (sun at +x)
+string cs_ell_hi          4 10 10         // x y z upper corner

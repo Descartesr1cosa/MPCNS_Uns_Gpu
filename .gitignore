@@ -1,0 +1,21 @@
+# Generated artifacts belong under ../tmp, never in this source repository.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/build/
+/CASE/
+/DATA/
+/geometry/
+*.so
+*.o
+*.a
+*.exe
+*.bundle
+*.npz
+*.state
+*.unsb
+*.vtu
+*.pvtu
+*.pvd
+*.log
+*.tmp

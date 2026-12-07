@@ -1,0 +1,220 @@
+{
+  "status": "passed",
+  "directory": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609",
+  "checks": [
+    {
+      "command": [
+        "bash",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/install.sh",
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609",
+        "--skip-build"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/install.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/01_Meshgen/mpcns_pre",
+        "--dry-run"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_01.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/01_Meshgen/mpcns_pre",
+        "cs_ncube=4",
+        "cs_nr=12",
+        "cs_nsolid=3"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_02.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "max_Nstep=4",
+        "max_Time=1",
+        "log_every=2",
+        "restart_step=2",
+        "output_step=3"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_03.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "restart_checkpoint=DATA/final.npz",
+        "max_Nstep=2",
+        "max_Time=1",
+        "log_every=1",
+        "restart_step=1",
+        "output_step=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_04.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "output_dir=CONTROL",
+        "max_Nstep=6",
+        "max_Time=1",
+        "log_every=6",
+        "restart_step=0",
+        "write_vtk=0",
+        "write_fields=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_05.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "restart_checkpoint=DATA/final.npz",
+        "output_dir=CONTINUE",
+        "max_Nstep=1",
+        "max_Time=1",
+        "write_vtk=0",
+        "write_fields=0",
+        "restart_step=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_06.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "output_dir=CONTROL7",
+        "max_Nstep=7",
+        "max_Time=1",
+        "write_vtk=0",
+        "write_fields=0",
+        "restart_step=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_07.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/03_MercuryRefine/mpcns_pre",
+        "refine_max_level=1",
+        "refine_solid_max_level=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_08.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/04_MercuryRunFine/MercuryUns",
+        "max_Nstep=3",
+        "max_Time=1",
+        "log_every=1",
+        "restart_step=2",
+        "output_step=0",
+        "write_vtk=0"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_09.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/01_Meshgen/mpcns_pre",
+        "output_dir=/workspace/case/Mercury4/outside_tmp_probe"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_10.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/04_MercuryRunFine/MercuryUns",
+        "--dry-run",
+        "time_order=2"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_11.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/04_MercuryRunFine/MercuryUns",
+        "--dry-run",
+        "nproc=2"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_12.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/04_MercuryRunFine/MercuryUns",
+        "max_Nstep=1"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_13.log"
+    },
+    {
+      "command": [
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/MercuryUns",
+        "restart_checkpoint=DATA/final.npz",
+        "CFL=0.5"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/test_14.log"
+    },
+    {
+      "command": [
+        "bash",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/install.sh",
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609",
+        "--skip-build"
+      ],
+      "returncode": 0,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/reinstall.log"
+    },
+    {
+      "command": [
+        "/workspace/software/miniconda3/envs/Mercury/bin/python",
+        "-B",
+        "/workspace/case/Mercury4/MPCNS_Uns_Gpu/tools/run_stability.py",
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/CASE/02_MercuryRun/DATA/mercury.bundle",
+        "--output",
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/invalid_checkpoint",
+        "--steps",
+        "1",
+        "--restart",
+        "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/missing.npz"
+      ],
+      "returncode": 1,
+      "log": "/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609/invalid_checkpoint.log"
+    }
+  ],
+  "coarse_cells": 1152,
+  "fine_cells": 2391,
+  "restart_bitwise_equal": true,
+  "restart_new_directory_bitwise_equal": true,
+  "coarse_final": {
+    "time": 0.14637826265261378,
+    "dt": 0.02666838215586423,
+    "induction_residual": 8.015159149723438e-05,
+    "gamma": 1.6667,
+    "nc": 1152,
+    "nf": 3552,
+    "ne": 3672,
+    "step": 6,
+    "induction_iterations": 35
+  },
+  "fine_final": {
+    "time": 0.17390999459465017,
+    "dt": 0.009235407171336944,
+    "induction_residual": 9.957659398001677e-05,
+    "gamma": 1.6667,
+    "nc": 2391,
+    "nf": 7656,
+    "ne": 8169,
+    "step": 3,
+    "induction_iterations": 21
+  },
+  "vtk_entries": 4,
+  "preserved_user_inputs": true,
+  "all_outputs_confined": true
+}

@@ -1,0 +1,16 @@
+// 默认采用此前 Mercury3/03_MercuryRefine 的加密参数。
+// 那份已有网格为 2,358,557 单元；重新生成的数量取决于 02 的场，不保证完全相同。
+// 邻居级别差不超过 1；refine_max_level 是上限，不会自动提高区域/指标目标级别。
+int    refine_max_level        3
+int    refine_solid_max_level  1        // 固体允许到 1 级，不是完全保持粗网格
+bool   refine_spherical_snap   1        // 保持壳层的径向几何
+// shell r_in r_out level；box x0 y0 z0 x1 y1 z1 level
+string refine_region_1         shell 1.0 1.05 3
+string refine_region_2         shell 1.05 1.15 2
+string refine_region_3         shell 1.15 1.4 1
+string refine_region_4         box -4 -1.6 -1.6 -1.5 1.6 1.6 3
+string refine_indicator_1      current 0.5 3  // h|J|/|B| > 0.5，目标 3 级
+string refine_indicator_2      density 0.3 2  // h|grad rho|/rho > 0.3，目标 2 级
+double refine_budget_cells     0              // 0 不限；正值只调节流场指标，不是严格单元上限
+// 本卡常规建议总单元数 <= 500 万；必须检查预处理器最终统计。
+// 不要把全部现有三级单元再细分一级：可能超过 1600 万，单卡显存不足。

@@ -1,0 +1,6 @@
+# 01 建立基础网格。运行 ./mpcns_pre 或 ./run.sh；可加 cs_ncube=16 等覆盖值。
+task: generate
+output_dir: geometry
+nproc: 1                   # 单 GPU 需要完整单分区网格，不能设为 GPU 数量或 CPU 核数。
+write_vtk: false           # true 可导出网格供 ParaView 检查。
+settings: [mesh.txt, partition.txt]

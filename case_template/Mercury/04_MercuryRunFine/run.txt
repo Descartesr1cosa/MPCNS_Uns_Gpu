@@ -1,0 +1,11 @@
+// 细网格从插值场携带的时间开始；默认 t=25 -> 25.6。
+// 安装脚本只创建目录，不会自动运行本阶段。
+// 需要更长测试时手动提高 max_Time；先用命令行 max_Nstep=200 测速。
+double max_Time        25.6
+int    max_Nstep       1000000
+int    log_every       100
+int    output_step     2000   // 0 可关闭中间 ParaView，仍保留初始和最终输出
+int    restart_step    500    // latest.npz 保留 warm start；也更新原格式场（write_fields=1）
+bool   write_vtk       1
+bool   write_fields    1
+bool   write_profile   1

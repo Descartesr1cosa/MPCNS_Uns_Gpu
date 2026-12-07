@@ -1,0 +1,13 @@
+// 长度单位为水星半径；默认参考 Mercury3/01_Meshgen，基础网格 27,648 单元。
+// 总数 = 6 * cs_ncube^2 * cs_nr；cs_nr 包含固体层数。
+// 太阳方向 +x；修改网格后应在新 output_dir 重新生成，不能复用旧检查点。
+string mesh_source        cubed_sphere
+int    cs_ncube           12       // 每个球面面板每边的单元数；增加此数会按平方增加基础单元数
+int    cs_nsolid          6        // 0.8–1.0 内的固体径向层数
+int    cs_nr              32       // 总径向层数；32-6=26 个流体层
+double cs_r_in            0.8
+double cs_r_surf          1.0
+double cs_r_stretch       1.07     // 流体径向层厚增长比，1 表示等厚
+bool   cs_ellipsoid       1
+string cs_ell_lo          -12 -10 -10
+string cs_ell_hi          4 10 10

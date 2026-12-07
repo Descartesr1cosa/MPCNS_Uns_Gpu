@@ -1,0 +1,31 @@
+# Run mpcns_pre with this file from a NEW fine-case directory.
+# Copy the coarse run.yml here, retain its physics/units, then set:
+#   geometry_dir: geometry
+#   init_fields: geometry/fine_fields.unsb
+#   output_dir: solution
+#   nproc: 28
+#   earth_end_time_s: 7200   # absolute target, e.g. continue from 3600 s
+# max_Nstep limits additional steps in this invocation.
+task: refine
+coarse_dir: ../coarse/geometry
+coarse_fields: ../coarse/solution/fields_final.unsb
+output_dir: geometry
+proc_num: 28
+partition_method: rcb
+write_vtk: true
+refine_max_level: 3
+refine_balance_2to1: true
+# Keep the original faceted domain for the first continuation study.
+# true also moves new vertices radially; volume changes are reported/remapped.
+refine_spherical_snap: false
+refine_prolong_linear: false
+# Broad candidate regions in Re; adjust from measured structure positions.
+refine_region_1: box 7 -12 -12 18 12 12 2
+refine_region_2: box -30 -10 -3 -6 10 3 2
+refine_region_3: box -10 8 -8 7 16 8 1
+refine_region_4: box -10 -16 -8 7 -8 8 1
+refine_region_5: box -3 -8 7 7 8 13 1
+refine_region_6: box -3 -8 -13 7 8 -7 1
+# Optional third level at the dayside nose / thin tail sheet:
+# refine_region_7: box 9 -4 -4 16 4 4 3
+# refine_region_8: box -20 -5 -1 -8 5 1 3

@@ -1,0 +1,486 @@
+{
+  "date_singapore": "2026-12-08",
+  "comparison_runs": {
+    "smoke": {
+      "gpu": {
+        "backend": "CUDA float64",
+        "device": "NVIDIA GeForce RTX 4090",
+        "bundle": "/workspace/case/Mercury4/tmp/run/smoke/mercury.bundle",
+        "bundle_sha256": "4ee2da2abbdc8f4d93b2769b73763c66f4777b8b932a7d718498c1c1427bcb45",
+        "start_step": 0,
+        "steps_run": 10,
+        "wall_seconds": 0.07955002039670944,
+        "seconds_per_step": 0.007955002039670945,
+        "gmres_iterations_total": 315,
+        "gmres_worst_relative_residual": 9.805422089732492e-05,
+        "time": 0.5124805478876193,
+        "dt": 0.05414530617105461,
+        "induction_residual": 9.805422089732492e-05,
+        "gamma": 1.6667,
+        "nc": 432,
+        "nf": 1350,
+        "ne": 1420,
+        "step": 10,
+        "induction_iterations": 28,
+        "divB_relative": 2.9351691407821273e-16,
+        "divB_per_volume": 2.4616201831443378e-12,
+        "finite": true,
+        "min_rho_H": 0.9075069677774137,
+        "min_p_H": 0.008930566323329505,
+        "mass_H": 2858.780395049652,
+        "min_rho_Na": 9.861411247189824e-07,
+        "min_p_Na": 3.8729282139762785e-10,
+        "mass_Na": 0.06443456968563235
+      },
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 3.3306690738754696e-16,
+          "l2_relative": 8.021302187078152e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.734723475976807e-18,
+          "l2_relative": 4.680921868969981e-17
+        },
+        "Phi": {
+          "linf_abs": 7.105427357601002e-15,
+          "l2_relative": 1.778592696275548e-16
+        }
+      },
+      "cpu": {
+        "steps": 10,
+        "time": 0.5124805478876193,
+        "wall_seconds": 0.12809437400000023,
+        "divB": 4.9423502273253755e-17
+      },
+      "speedup_vs_one_cpu_rank": 1.6102368467186314
+    },
+    "coarse": {
+      "gpu": {
+        "backend": "CUDA float64",
+        "device": "NVIDIA GeForce RTX 4090",
+        "bundle": "/workspace/case/Mercury4/tmp/run/coarse/mercury.bundle",
+        "bundle_sha256": "497de680a26d83224ab81c7ea94a4cc2c2a02525f51d7b62ee37a715bbe33607",
+        "start_step": 0,
+        "steps_run": 50,
+        "wall_seconds": 0.45053471997380257,
+        "seconds_per_step": 0.00901069439947605,
+        "gmres_iterations_total": 1166,
+        "gmres_worst_relative_residual": 9.964050695637669e-05,
+        "time": 0.19679934345639266,
+        "dt": 0.0035700703117372647,
+        "induction_residual": 8.428699743405358e-05,
+        "gamma": 1.6667,
+        "nc": 24192,
+        "nf": 73440,
+        "ne": 74360,
+        "step": 50,
+        "induction_iterations": 20,
+        "divB_relative": 5.918031234261177e-15,
+        "divB_per_volume": 2.6426281716176294e-11,
+        "finite": true,
+        "min_rho_H": 0.425464443314253,
+        "min_p_H": 0.008834953637097772,
+        "mass_H": 3313.4507881542436,
+        "min_rho_Na": 9.95833432667364e-07,
+        "min_p_Na": 3.871810774817503e-10,
+        "mass_Na": 0.07783191626529665
+      },
+      "comparison": {
+        "time_abs": 1.6653345369377348e-16,
+        "U_H": {
+          "linf_abs": 2.0683454948766666e-13,
+          "l2_relative": 5.930130922320495e-15
+        },
+        "U_Na": {
+          "linf_abs": 1.6237011735142914e-15,
+          "l2_relative": 2.0331739428457107e-15
+        },
+        "Phi": {
+          "linf_abs": 1.2768098210658163e-12,
+          "l2_relative": 4.839273118404566e-13
+        }
+      },
+      "cpu": {
+        "steps": 50,
+        "time": 0.1967993434563925,
+        "wall_seconds": 9.644941776,
+        "divB": 1.3939479250690454e-16
+      },
+      "speedup_vs_one_cpu_rank": 21.407765813389094
+    },
+    "second_order": {
+      "gpu": {
+        "backend": "CUDA float64",
+        "device": "NVIDIA GeForce RTX 4090",
+        "bundle": "/workspace/case/Mercury4/tmp/run/second_order/mercury.bundle",
+        "bundle_sha256": "2767f3af89e70fa0aa8d7d2ec1e41bb922aef94a99f38110181b099b19fc846f",
+        "start_step": 0,
+        "steps_run": 50,
+        "wall_seconds": 0.44708471558988094,
+        "seconds_per_step": 0.008941694311797619,
+        "gmres_iterations_total": 1161,
+        "gmres_worst_relative_residual": 9.997994562430298e-05,
+        "time": 0.19290784823023066,
+        "dt": 0.003389655426647267,
+        "induction_residual": 8.150963287678671e-05,
+        "gamma": 1.6667,
+        "nc": 24192,
+        "nf": 73440,
+        "ne": 74360,
+        "step": 50,
+        "induction_iterations": 20,
+        "divB_relative": 6.318066843082135e-15,
+        "divB_per_volume": 2.8214960172948053e-11,
+        "finite": true,
+        "min_rho_H": 0.36571073998253817,
+        "min_p_H": 0.0025188197342312694,
+        "mass_H": 3313.450821336669,
+        "min_rho_Na": 9.959061803475648e-07,
+        "min_p_Na": 3.8704047158848194e-10,
+        "mass_Na": 0.07836519729043964
+      },
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 3.9968028886505635e-15,
+          "l2_relative": 2.9607459746926535e-16
+        },
+        "U_Na": {
+          "linf_abs": 1.1102230246251565e-16,
+          "l2_relative": 1.6578315987436927e-16
+        },
+        "Phi": {
+          "linf_abs": 8.548717289613705e-15,
+          "l2_relative": 2.4095421944454025e-15
+        }
+      },
+      "cpu": {
+        "steps": 50,
+        "time": 0.19290784823023066,
+        "wall_seconds": 10.153617029,
+        "divB": 1.9178721925935692e-16
+      },
+      "speedup_vs_one_cpu_rank": 22.710722766720792
+    },
+    "continued": {
+      "gpu": {
+        "backend": "CUDA float64",
+        "device": "NVIDIA GeForce RTX 4090",
+        "bundle": "/workspace/case/Mercury4/tmp/run/continued/mercury.bundle",
+        "bundle_sha256": "37a46f68cc80b0a40b6d212c173d8daaa482ba750b617e20d7f162128e35461e",
+        "start_step": 0,
+        "steps_run": 10,
+        "wall_seconds": 0.04989755339920521,
+        "seconds_per_step": 0.004989755339920521,
+        "gmres_iterations_total": 127,
+        "gmres_worst_relative_residual": 9.576756880258186e-05,
+        "time": 25.019731338891628,
+        "dt": 0.0019770312869979234,
+        "induction_residual": 9.576756880258186e-05,
+        "gamma": 1.6667,
+        "nc": 24192,
+        "nf": 73440,
+        "ne": 74360,
+        "step": 10,
+        "induction_iterations": 11,
+        "divB_relative": 4.27267644515964e-14,
+        "divB_per_volume": 5.7776434237789504e-11,
+        "finite": true,
+        "min_rho_H": 0.04195729983221283,
+        "min_p_H": 0.005061117500840674,
+        "mass_H": 3400.457308351887,
+        "min_rho_Na": 2.1577220332488433e-07,
+        "min_p_Na": 7.662457564128067e-09,
+        "mass_Na": 3.4074842731666033
+      },
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 8.881784197001252e-16,
+          "l2_relative": 3.768341117022619e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.1102230246251565e-16,
+          "l2_relative": 2.3030627428603182e-17
+        },
+        "Phi": {
+          "linf_abs": 1.7763568394002505e-15,
+          "l2_relative": 2.2094180870791045e-17
+        }
+      },
+      "cpu": {
+        "steps": 10,
+        "time": 25.019731338891628,
+        "wall_seconds": 1.48630276,
+        "divB": 6.488452071961586e-15
+      },
+      "speedup_vs_one_cpu_rank": 29.787086916042554
+    },
+    "refined": {
+      "gpu": {
+        "backend": "CUDA float64",
+        "device": "NVIDIA GeForce RTX 4090",
+        "bundle": "/workspace/case/Mercury4/tmp/run/refined/mercury.bundle",
+        "bundle_sha256": "b7a543dc06105e131e68107c40c65038940cf9955d9c762000539685f2221378",
+        "start_step": 0,
+        "steps_run": 10,
+        "wall_seconds": 0.09363667480647564,
+        "seconds_per_step": 0.009363667480647564,
+        "gmres_iterations_total": 183,
+        "gmres_worst_relative_residual": 9.973099521654445e-05,
+        "time": 25.008310366144116,
+        "dt": 0.0008342771891132919,
+        "induction_residual": 7.478262071626942e-05,
+        "gamma": 1.6667,
+        "nc": 33628,
+        "nf": 104472,
+        "ne": 108120,
+        "step": 10,
+        "induction_iterations": 13,
+        "divB_relative": 4.161556645270131e-14,
+        "divB_per_volume": 2.0537871262807343e-10,
+        "finite": true,
+        "min_rho_H": 0.04195670923242664,
+        "min_p_H": 0.0050609478071484085,
+        "mass_H": 3400.3960295440584,
+        "min_rho_Na": 2.157725497102289e-07,
+        "min_p_Na": 7.662494253739328e-09,
+        "mass_Na": 3.404555982012032
+      },
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 8.881784197001252e-16,
+          "l2_relative": 2.362627768388316e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.1102230246251565e-16,
+          "l2_relative": 2.1191109416673247e-17
+        },
+        "Phi": {
+          "linf_abs": 8.881784197001252e-16,
+          "l2_relative": 1.6555691284591286e-17
+        }
+      },
+      "cpu": {
+        "steps": 10,
+        "time": 25.008310366144116,
+        "wall_seconds": 2.4367604619999996,
+        "divB": 1.4121891881333357e-14
+      },
+      "speedup_vs_one_cpu_rank": 26.023568938518952
+    }
+  },
+  "long_run": {
+    "backend": "CUDA float64",
+    "device": "NVIDIA GeForce RTX 4090",
+    "bundle": "/workspace/case/Mercury4/tmp/run/coarse/mercury.bundle",
+    "bundle_sha256": "497de680a26d83224ab81c7ea94a4cc2c2a02525f51d7b62ee37a715bbe33607",
+    "start_step": 0,
+    "steps_run": 12292,
+    "wall_seconds": 33.28018261492252,
+    "seconds_per_step": 0.0027074668577060303,
+    "gmres_iterations_total": 102882,
+    "gmres_worst_relative_residual": 9.999946340411965e-05,
+    "time": 25.0,
+    "dt": 0.0014189495929528562,
+    "induction_residual": 9.008329117156242e-05,
+    "gamma": 1.6667,
+    "nc": 24192,
+    "nf": 73440,
+    "ne": 74360,
+    "step": 12292,
+    "induction_iterations": 9,
+    "divB_relative": 4.226075740915772e-14,
+    "divB_per_volume": 5.7776434237789504e-11,
+    "finite": true,
+    "min_rho_H": 0.04195623066643831,
+    "min_p_H": 0.00506107220455129,
+    "mass_H": 3400.3756145040466,
+    "min_rho_Na": 2.1577289643975153e-07,
+    "min_p_Na": 7.662476146056334e-09,
+    "mass_Na": 3.406556722171932
+  },
+  "regressions": {
+    "full": {
+      "passed": true,
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 3.3306690738754696e-16,
+          "l2_relative": 8.021302187078152e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.734723475976807e-18,
+          "l2_relative": 4.680921868969981e-17
+        },
+        "Phi": {
+          "linf_abs": 7.105427357601002e-15,
+          "l2_relative": 1.778592696275548e-16
+        }
+      },
+      "diagnostics": {
+        "time": 0.5124805478876193,
+        "dt": 0.05414530617105461,
+        "induction_residual": 9.805422089732492e-05,
+        "gamma": 1.6667,
+        "nc": 432,
+        "nf": 1350,
+        "ne": 1420,
+        "step": 10,
+        "induction_iterations": 28,
+        "divB_relative": 2.9351691407821273e-16,
+        "divB_per_volume": 2.4616201831443378e-12,
+        "finite": true,
+        "min_rho_H": 0.9075069677774137,
+        "min_p_H": 0.008930566323329505,
+        "mass_H": 2858.780395049652,
+        "min_rho_Na": 9.861411247189824e-07,
+        "min_p_Na": 3.8729282139762785e-10,
+        "mass_Na": 0.06443456968563235
+      }
+    },
+    "no_hall": {
+      "passed": true,
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 5.551115123125783e-16,
+          "l2_relative": 9.262821673681901e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.3877787807814457e-17,
+          "l2_relative": 1.3260305149988835e-16
+        },
+        "Phi": {
+          "linf_abs": 7.105427357601002e-15,
+          "l2_relative": 1.4715833414487045e-16
+        }
+      },
+      "diagnostics": {
+        "time": 0.5124848530708676,
+        "dt": 0.05414610793718336,
+        "induction_residual": 9.81221758133995e-05,
+        "gamma": 1.6667,
+        "nc": 432,
+        "nf": 1350,
+        "ne": 1420,
+        "step": 10,
+        "induction_iterations": 28,
+        "divB_relative": 4.2475973918679033e-16,
+        "divB_per_volume": 2.5781846117286614e-12,
+        "finite": true,
+        "min_rho_H": 0.9075060703467857,
+        "min_p_H": 0.0089305665608186,
+        "mass_H": 2858.780395445125,
+        "min_rho_Na": 9.861408943753968e-07,
+        "min_p_Na": 3.8729282286654025e-10,
+        "mass_Na": 0.06443493270321735
+      }
+    },
+    "explicit": {
+      "passed": true,
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 4.440892098500626e-16,
+          "l2_relative": 9.2210456448774e-17
+        },
+        "U_Na": {
+          "linf_abs": 3.469446951953614e-18,
+          "l2_relative": 5.824563253043616e-17
+        },
+        "Phi": {
+          "linf_abs": 7.105427357601002e-15,
+          "l2_relative": 1.1431459793130557e-16
+        }
+      },
+      "diagnostics": {
+        "time": 0.5183598365091916,
+        "dt": 0.05472592495087554,
+        "induction_residual": 0.0,
+        "gamma": 1.6667,
+        "nc": 432,
+        "nf": 1350,
+        "ne": 1420,
+        "step": 10,
+        "induction_iterations": 0,
+        "divB_relative": 5.277356805063862e-16,
+        "divB_per_volume": 1.98321893209897e-12,
+        "finite": true,
+        "min_rho_H": 0.9077487359933214,
+        "min_p_H": 0.008930889713336644,
+        "mass_H": 2858.7805111073994,
+        "min_rho_Na": 9.85822644372833e-07,
+        "min_p_Na": 3.8729500495290734e-10,
+        "mass_Na": 0.06504675335163909
+      }
+    },
+    "no_sources": {
+      "passed": true,
+      "comparison": {
+        "time_abs": 0.0,
+        "U_H": {
+          "linf_abs": 2.220446049250313e-16,
+          "l2_relative": 6.563023660977196e-17
+        },
+        "U_Na": {
+          "linf_abs": 1.0587911840678754e-22,
+          "l2_relative": 1.2712161612147798e-17
+        },
+        "Phi": {
+          "linf_abs": 7.105427357601002e-15,
+          "l2_relative": 1.730096899502776e-16
+        }
+      },
+      "diagnostics": {
+        "time": 0.5053869275864279,
+        "dt": 0.05231333021444522,
+        "induction_residual": 9.251879759797852e-05,
+        "gamma": 1.6667,
+        "nc": 432,
+        "nf": 1350,
+        "ne": 1420,
+        "step": 10,
+        "induction_iterations": 27,
+        "divB_relative": 3.48099189802341e-16,
+        "divB_per_volume": 2.67734555833361e-12,
+        "finite": true,
+        "min_rho_H": 0.9080850813456641,
+        "min_p_H": 0.008906526269629267,
+        "mass_H": 2858.775606561987,
+        "min_rho_Na": 5.917211630191402e-07,
+        "min_p_Na": 2.295419301193095e-10,
+        "mass_Na": 0.002855211879985892
+      }
+    },
+    "checkpoint_restart": {
+      "passed": true,
+      "bitwise_equal": {
+        "U_H": true,
+        "U_Na": true,
+        "Phi": true,
+        "correction": true
+      }
+    },
+    "reject_wrong_bundle": {
+      "passed": true
+    },
+    "reject_external_write_path": {
+      "passed": true
+    },
+    "reject_nonconvergence": {
+      "passed": true,
+      "message": "GMRES failed to converge: residual=0.559358"
+    }
+  },
+  "vtk_checkpoint_fields_match": true,
+  "reference_numerical_files_unchanged": 130,
+  "sanitizer": {
+    "explicit_api_memcheck_errors": 0,
+    "device_leaked_bytes": 0,
+    "log": "/workspace/case/Mercury4/tmp/sanitizer-explicit.log",
+    "extended_probe_note": "Default extended mode reports 16 cuBLAS IMEX capability-probe warnings during cublasCreate; original log retained in tmp/sanitizer.log."
+  }
+}

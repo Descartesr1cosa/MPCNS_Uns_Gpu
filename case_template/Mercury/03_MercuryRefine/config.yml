@@ -1,0 +1,9 @@
+# 03 按手动区域/流场指标加密，再把粗网格场插值到细网格。运行 ./mpcns_pre。
+task: refine
+coarse_dir: ../01_Meshgen/geometry
+coarse_fields: ../02_MercuryRun/DATA/fields_final.unsb
+output_dir: geometry
+nproc: 1                    # 保持完整单分区供单 GPU 使用。
+write_vtk: false
+# 单 GPU 不需要 CPU 的负载分区 cost_profile。
+settings: [refine.txt, ../01_Meshgen/partition.txt]

@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-06",
+  "source_of_truth": "local repository; remote deployments are debugging copies",
+  "remote_compiler": "GCC 13.3.0",
+  "remote_MPI": "OpenMPI 5.0.11",
+  "remote_source_sha256": {
+    "EarthUns/CMakeLists.txt": "e763e185495ff62dff57884d244a17265c5d7cf0fce861520a8084618d116c62",
+    "EarthUns/driver/EarthSolver.cpp": "112409c196d9aaf69032af37e4270bae920e9123667d3e0be2da1c2ffe425a60",
+    "EarthUns/driver/EarthSolver.h": "f432c125b5c2b142cd93b6093d19b3cad2dfed2bfcf5a1fd9f0c74176f882000",
+    "EarthUns/tests/test_earth_nonconformal_positivity.cpp": "483ac3aeec6f67b00ce9e30bf6e0456635746238e0f2417ffc3092eea6e4cc8b"
+  },
+  "remote_regression_tests_passed": 11,
+  "base_cells": 3000,
+  "refined_cells": 59007,
+  "interior_edges_using_transverse_LLF": 19160,
+  "cases": {
+    "fixed_restart90_to180": {
+      "start_s": 90.0,
+      "end_s": 180.0,
+      "final_step": 2540,
+      "rejected": 0,
+      "final_rho_min_nd": 0.10491704654110279,
+      "final_p_min_nd": 0.0026113025746331846,
+      "max_errors": {
+        "divB_relative": 4.3678939747355044e-14,
+        "mass_balance_error": 9.136611071593618e-15,
+        "E1_balance_error": 1.0445791041890541e-14,
+        "E1_sync_abs_nd": 0.0
+      }
+    },
+    "fixed_direct60_to180": {
+      "start_s": 60.0,
+      "end_s": 180.0,
+      "final_step": 2522,
+      "rejected": 0,
+      "final_rho_min_nd": 0.10455851692463854,
+      "final_p_min_nd": 0.002570999855839205,
+      "max_errors": {
+        "divB_relative": 5.26694615356289e-14,
+        "mass_balance_error": 1.3056587166746233e-14,
+        "E1_balance_error": 6.742694828587309e-15,
+        "E1_sync_abs_nd": 0.0
+      }
+    },
+    "fixed_split60_to120": {
+      "start_s": 60.0,
+      "end_s": 120.0,
+      "final_step": 1524,
+      "rejected": 0,
+      "final_rho_min_nd": 0.20569132289762918,
+      "final_p_min_nd": 0.0011488837198131245,
+      "max_errors": {
+        "divB_relative": 5.26694615356289e-14,
+        "mass_balance_error": 8.595497293940814e-15,
+        "E1_balance_error": 6.742694828587309e-15,
+        "E1_sync_abs_nd": 0.0
+      }
+    },
+    "fixed_split120_to180": {
+      "start_s": 120.0,
+      "end_s": 180.0,
+      "final_step": 2522,
+      "rejected": 0,
+      "final_rho_min_nd": 0.10455851692463854,
+      "final_p_min_nd": 0.002570999855839205,
+      "max_errors": {
+        "divB_relative": 4.3452455990125695e-14,
+        "mass_balance_error": 1.0424467917557836e-14,
+        "E1_balance_error": 5.410372333335837e-15,
+        "E1_sync_abs_nd": 0.0
+      }
+    }
+  },
+  "continuous_restart_bit_identical": true,
+  "continuous_restart_sha256": "6f2756978e849ad44b87fa741ea953e3b2593e1391176b0a9166e939d0f929fd",
+  "max_errors": {
+    "divB_relative": 5.26694615356289e-14,
+    "mass_balance_error": 1.3056587166746233e-14,
+    "E1_balance_error": 1.0445791041890541e-14,
+    "E1_sync_abs_nd": 0.0
+  },
+  "limitations": [
+    "Validated for the present 59007-cell three-level case through 180 seconds, not a universal positivity or steady-state proof.",
+    "A separate extreme low-pressure free-stream diagnostic with spatially varying dipole background still fails in both original and fixed versions; discrete free-stream balance requires further work.",
+    "True hanging-node edges on physical boundaries retain the old contact treatment and are not covered by this interior-edge fix.",
+    "The topology rule also treats interior three-valent cubed-sphere block junctions, not only refinement interfaces."
+  ],
+  "local_archive_sha256": "e57f3bcfaaec3fc0a79da2efd87042af383a104cdcaf6800d0568fd8ed922123",
+  "local_validation": {
+    "platform": "Windows x64 / MinGW-w64 13.1 / MS-MPI",
+    "regression_tests_passed": 11,
+    "regression_tests_failed": 0,
+    "ctest_elapsed_seconds": 38.85,
+    "solver_source_matches_verified_remote_sha256": true,
+    "postprocess_slices_only": {
+      "passed": true,
+      "source_cells": 2100,
+      "xy_polygons": 280,
+      "xz_polygons": 280,
+      "archive_crc_verified": true
+    },
+    "compiled_executable": "../TEMP/mpcns_check/build/EarthUns/EarthUns.exe",
+    "logs": "../TEMP/earth_cloud_sync_20261206/local_build.log, local_ctest.log, local_postprocess.log"
+  },
+  "local_python_diagnostic_tests": {
+    "passed": 11,
+    "failed": 0,
+    "command": "python -B -m unittest discover -s EarthUns/tests -p 'test_*.py' -v"
+  },
+  "existing_models_compatibility": {
+    "baseline_commit": "c1c70c4479066e19d56aa243f72e93b9b2e01d47",
+    "models": [
+      "Mercury",
+      "Mars",
+      "Lunar"
+    ],
+    "mpi_ranks": [
+      1,
+      2
+    ],
+    "model_regressions_passed": 6,
+    "preprocessor_comparisons_passed": 12,
+    "byte_identical_output_files": 90,
+    "scope": "reduced meshes; mesh generation and one-level local refinement with no fields, constant and linear field interpolation; no production-scale long-duration rerun"
+  }
+}
