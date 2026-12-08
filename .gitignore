@@ -1,4 +1,4 @@
-# Generated artifacts belong under ../tmp, never in this source repository.
+# Generated artifacts are not source files; installation defaults to ./run.
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -19,3 +19,12 @@ __pycache__/
 *.pvd
 *.log
 *.tmp
+
+# Default installation and validation runs
+/run/
+/.runtime/
+/installation.json
+
+# Per-installation Python environments
+/.env/
+/.venv/

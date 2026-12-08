@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "host": "lab",
+  "status": "passed",
+  "build_directory": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/build",
+  "unchanged_build_artifacts_across_installs_and_incremental_build": 66,
+  "default_installation": {
+    "project": "/workspace/case/Mercury4/MPCNS_Uns_Gpu",
+    "source_build": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/build",
+    "case": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/CASE",
+    "build": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/runtime/bin",
+    "runtime_build": "runtime/bin",
+    "python": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/.env/bin/python",
+    "python_environment": "conda",
+    "installed_at": "2026-12-08T03:41:39.162448+00:00",
+    "backend": "single GPU CUDA float64",
+    "work_root": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run",
+    "runtime": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/.runtime",
+    "independent_of_source": true
+  },
+  "venv_installation": {
+    "project": "/workspace/case/Mercury4/MPCNS_Uns_Gpu",
+    "source_build": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/build",
+    "case": "/workspace/case/Mercury4/tmp/portable install venv/CASE",
+    "build": "/workspace/case/Mercury4/tmp/portable install venv/runtime/bin",
+    "runtime_build": "runtime/bin",
+    "python": "/workspace/case/Mercury4/tmp/portable install venv/.env/bin/python",
+    "python_environment": "venv",
+    "installed_at": "2026-12-08T03:41:35.308238+00:00",
+    "backend": "single GPU CUDA float64",
+    "work_root": "/workspace/case/Mercury4/tmp/portable install venv",
+    "runtime": "/workspace/case/Mercury4/tmp/portable install venv/.runtime",
+    "independent_of_source": true
+  },
+  "conda_four_stage_workflow": {
+    "status": "passed",
+    "directory": "/workspace/case/Mercury4/tmp/portable install conda",
+    "coarse_cells": 1152,
+    "fine_cells": 2391,
+    "restart_bitwise_equal": true,
+    "restart_new_directory_bitwise_equal": true,
+    "coarse_final": {
+      "time": 0.14637826265261378,
+      "dt": 0.02666838215586423,
+      "induction_residual": 8.015159149723438e-05,
+      "gamma": 1.6667,
+      "nc": 1152,
+      "nf": 3552,
+      "ne": 3672,
+      "step": 6,
+      "induction_iterations": 35
+    },
+    "fine_final": {
+      "time": 0.17390999459465017,
+      "dt": 0.009235407171336944,
+      "induction_residual": 9.957659398001677e-05,
+      "gamma": 1.6667,
+      "nc": 2391,
+      "nf": 7656,
+      "ne": 8169,
+      "step": 3,
+      "induction_iterations": 21
+    },
+    "vtk_entries": 4,
+    "vtk_piece_references_valid": true,
+    "preserved_user_inputs": true,
+    "all_outputs_confined": true
+  },
+  "venv_clean_environment_smoke": {
+    "status": "passed",
+    "gpu": 2,
+    "hostile_environment_overridden": true,
+    "copied_cuda_and_mpi_loaded": true,
+    "system_driver_loaded": [
+      "/usr/local/cuda/compat/lib/libcuda.so.1",
+      "/lib/x86_64-linux-gnu/libnvidia-ml.so.1",
+      "/usr/local/cuda/compat/lib/libcuda.so.1",
+      "/usr/local/cuda/compat/lib/libnvidia-ptxjitcompiler.so.1",
+      "/usr/local/cuda/compat/lib/libnvidia-nvvm70.so.4",
+      "/usr/local/cuda/compat/lib/libnvidia-gpucomp.so.615.65.02",
+      "/usr/local/cuda/compat/lib/libcuda.so.1",
+      "/lib/x86_64-linux-gnu/libnvidia-ml.so.1"
+    ],
+    "steps": 2,
+    "cells": 1152
+  },
+  "copied_library_count": 31,
+  "optional_plugins_unavailable_on_build_host": [
+    "/opt/hpcx/ucx/lib/ucx/libucx_perftest_mad.so",
+    "/opt/hpcx/ucx/lib/ucx/libucx_perftest_mad.so.0",
+    "/opt/hpcx/ucx/lib/ucx/libuct_xpmem.so.0.0.0",
+    "/opt/hpcx/ucx/lib/ucx/libuct_xpmem.so.0",
+    "/opt/hpcx/ucx/lib/ucx/libucx_perftest_mad.so.0.0.0",
+    "/opt/hpcx/ucx/lib/ucx/libuct_xpmem.so"
+  ],
+  "reference_source_hashes_unchanged": 130,
+  "long_stability_test_started": false
+}

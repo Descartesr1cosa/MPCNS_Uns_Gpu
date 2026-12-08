@@ -1,6 +1,7 @@
 # Mercury GPU CASE
 
-安装器创建四阶段目录，保留已有 config.yml / txt。安装本身不运行模拟。
+安装器支持 `bash install.sh [安装目录]`：省略路径时为源码目录/run，也可指定其他目录。
+CASE、runtime 和 .runtime 位于安装目录；build 固定在源码目录。Python 环境独立准备，由多个算例复用。重复安装保留已有 config.yml / txt，安装本身不运行模拟。
 在每个目录内编辑参数，然后运行程序；每阶段也可以运行 ./run.sh。
 
 | 阶段 | 命令 | 输入 → 输出 |
@@ -33,3 +34,7 @@ DATA/latest.npz / final.npz 为原生重启文件；fields_final.unsb 为原程�
 默认基础网格为 27,648 单元；加密设置参考已有 236 万网格，但新网格数量随粗网格解变化。
 236 万单元实测约 8.82 GiB；同类 500 万约 18.16 GiB。
 详细参数解释、支持范围及验证记录见源码项目 README.md 和 docs/Parameters.md。
+
+安装程序和原生依赖位于安装目录 runtime/。安装器默认复用当前 Python 环境，也可用 --env-path 指定已有 Conda/venv。
+环境只按 environment.yml 准备一次，安装算例不创建环境。启动器记录环境的绝对路径；运行无需手动激活 Conda。
+所选环境目录需要保留，建议与源码、build 和临时算例分开。

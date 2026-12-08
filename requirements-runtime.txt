@@ -1,0 +1,4 @@
+# Python/package dependencies; recommended environment is declared in environment.yml.
+# patchelf is needed only when copying/installing native runtime libraries.
+numpy>=1.24,<3
+patchelf>=0.17,<1

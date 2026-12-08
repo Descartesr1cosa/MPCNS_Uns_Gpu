@@ -1,0 +1,20 @@
+{
+  "two_installations_reuse_same_environment": true,
+  "no_target_environment_created": true,
+  "existing_environment_files_unchanged": true,
+  "environment_file_count": 9400,
+  "environment_prefix": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/.env",
+  "status": "passed",
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "clean_shell_gpu_smoke": {
+    "gpu": "1",
+    "cells": 1152,
+    "steps": 2,
+    "finite": true
+  },
+  "no_manual_activation_required": true,
+  "environment_unchanged_after_gpu_run": true,
+  "missing_environment_rejected_without_creation": true,
+  "reinstall_preserved_environment": true
+}

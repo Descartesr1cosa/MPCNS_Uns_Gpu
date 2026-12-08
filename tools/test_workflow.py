@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small real-GPU integration test; all cases/logs stay under Mercury4/tmp."""
+"""Small real-GPU integration test inside the selected installation."""
 from pathlib import Path
 import hashlib
 import json
@@ -13,13 +13,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mercury_gpu as mg
 import numpy as np
 
-out = mg.confined(mg.TMP / f"workflow_test_{time.time_ns()}")
+installed = len(sys.argv) == 3 and sys.argv[1] == "--installed"
+if len(sys.argv) > 1 and not installed:
+    raise SystemExit("usage: test_workflow.py [--installed NEW_INSTALLATION]")
+out = mg.confined(Path(sys.argv[2])) if installed else mg.confined(mg.TMP / f"workflow_test_{time.time_ns()}")
 case = out / "CASE"
 checks = []
 
 
 def command(args, log, *, succeeds=True):
-    result = subprocess.run([str(x) for x in args], cwd=mg.TMP, capture_output=True, text=True)
+    env = os.environ.copy()
+    env["MERCURY_BUILD_ROOT"] = str(mg.BUILD_ROOT)
+    result = subprocess.run([str(x) for x in args], cwd=mg.TMP, env=env, capture_output=True, text=True)
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(result.stdout + result.stderr)
     if (result.returncode == 0) != succeeds:
@@ -33,7 +38,8 @@ def stage(name, *args, succeeds=True):
     return command([case / name / exe, *args], out / f"test_{len(checks):02d}.log", succeeds=succeeds)
 
 
-command(["bash", mg.PROJECT / "install.sh", out, "--skip-build"], out / "install.log")
+if not installed:
+    command(["bash", mg.PROJECT / "install.sh", out, "--skip-build"], out / "install.log")
 mesh = case / "01_Meshgen"
 coarse = case / "02_MercuryRun"
 fine = case / "04_MercuryRunFine"
@@ -61,6 +67,19 @@ with np.load(coarse / "CONTINUE/final.npz") as a, np.load(coarse / "CONTROL7/fin
         assert np.array_equal(a[key], b[key]), f"Restart into fresh output differs in {key}"
 vtk_entries = ET.parse(coarse / "DATA/solution.pvd").findall("./Collection/DataSet")
 assert all((coarse / "DATA" / x.attrib["file"]).is_file() for x in vtk_entries)
+# Follow PVD -> PVTU -> VTU, catching truncation of long native output filenames.
+for entry in vtk_entries:
+    pvtu = coarse / "DATA" / entry.attrib["file"]
+    pieces = ET.parse(pvtu).findall(".//Piece")
+    assert pieces, f"No pieces in {pvtu}"
+    for piece in pieces:
+        vtu = pvtu.parent / piece.attrib["Source"]
+        assert vtu.is_file(), f"Missing VTK piece: {vtu}"
+        data = vtu.read_bytes()
+        # Native VTU uses raw appended binary, which is not parseable as plain XML.
+        header = data.split(b"<AppendedData", 1)[0] + b"</VTKFile>" if b"<AppendedData" in data else data
+        element = ET.fromstring(header).find(".//Piece")
+        assert element is not None and int(element.attrib["NumberOfCells"]) == first["initial"]["nc"]
 assert len(vtk_entries) == 4
 assert [x["step"] for x in json.loads((coarse / "DATA/outputs.json").read_text())] == [0, 3, 4, 6]
 assert not list((coarse / "CONTROL").rglob("*.vtu"))
@@ -74,9 +93,9 @@ assert refined["initial"]["nc"] > first["initial"]["nc"]
 assert refined["steps_completed"] == 3 and refined["last_diagnostics"]["finite"]
 assert (fine / "DATA/fields_final.unsb").is_file()
 assert not list((fine / "DATA").rglob("*.vtu"))
-# Reject unsafe output, unsupported modes and accidental output replacement.
-stage("01_Meshgen", f"output_dir={mg.ROOT/'outside_tmp_probe'}", succeeds=False)
-assert not (mg.ROOT / "outside_tmp_probe").exists()
+# Reject output outside the selected installation, unsupported modes and output replacement.
+stage("01_Meshgen", f"output_dir={mg.ROOT/'outside_installation_probe'}", succeeds=False)
+assert not (mg.ROOT / "outside_installation_probe").exists()
 stage("04_MercuryRunFine", "--dry-run", "time_order=2", succeeds=False)
 stage("04_MercuryRunFine", "--dry-run", "nproc=2", succeeds=False)
 stage("04_MercuryRunFine", "max_Nstep=1", succeeds=False)
@@ -99,7 +118,7 @@ report = {
     "status": "passed", "directory": str(out), "checks": checks,
     "coarse_cells": first["initial"]["nc"], "fine_cells": refined["initial"]["nc"],
     "restart_bitwise_equal": True, "restart_new_directory_bitwise_equal": True, "coarse_final": resumed["final"], "fine_final": refined["final"],
-    "vtk_entries": len(vtk_entries), "preserved_user_inputs": True,
+    "vtk_entries": len(vtk_entries), "vtk_piece_references_valid": True, "preserved_user_inputs": True,
     "all_outputs_confined": True,
 }
 (out / "validation.json").write_text(json.dumps(report, indent=2))

@@ -14,8 +14,8 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-import numpy as np
 import mercury_gpu as mg
+import numpy as np
 from .config import CONTROL_KEYS, boolean, load_config, number
 
 STAGES = {
@@ -24,7 +24,7 @@ STAGES = {
     "03_MercuryRefine": ("refine", "mpcns_pre"),
     "04_MercuryRunFine": ("run", "MercuryUns"),
 }
-BUILD = mg.TMP / "build"
+BUILD = mg.BUILD_ROOT
 
 
 def atomic_json(path, value):
@@ -62,47 +62,6 @@ def require_build():
     for rel in ["Preprocess/mpcns_pre", "mercury_export", "libmercury_gpu.so"]:
         if not (BUILD / rel).is_file():
             raise ValueError(f"Missing {BUILD / rel}; run install.sh first")
-
-
-def install(destination, skip_build):
-    destination = mg.confined(destination)
-    if destination == mg.TMP.resolve():
-        raise ValueError("Choose a work directory below tmp, for example tmp/MercuryGpu")
-    require_python = sys.executable
-    if not skip_build:
-        subprocess.run(["bash", str(mg.PROJECT / "tools/build.sh")], cwd=mg.TMP, check=True)
-    require_build()
-    source = mg.PROJECT / "case_template/Mercury"
-    case = destination / "CASE"
-    for file in sorted(source.rglob("*")):
-        if not file.is_file():
-            continue
-        target = mg.confined(case / file.relative_to(source))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists():
-            print(f"Kept input: {target}")
-        else:
-            shutil.copy2(file, target)
-    # Executable launchers are refreshed; user parameter files are never replaced.
-    for folder, (_, program) in STAGES.items():
-        stage = mg.confined(case / folder)
-        launcher = (
-            "#!/usr/bin/env bash\nset -euo pipefail\n"
-            f"source {shlex.quote(str(mg.PROJECT / 'tools/environment.sh'))}\n"
-            'STAGE="$(cd "$(dirname "$0")" && pwd -P)"\n'
-            f'exec "$CONDA_PYTHON" -B {shlex.quote(str(mg.PROJECT / "mercury_case.py"))} '
-            'run "$STAGE" "$@"\n'
-        )
-        for name in [program, "run.sh"]:
-            target = mg.confined(stage / name)
-            target.write_text(launcher)
-            target.chmod(0o755)
-    atomic_json(destination / "installation.json", {
-        "project": str(mg.PROJECT), "case": str(case), "python": require_python,
-        "installed_at": datetime.now(timezone.utc).isoformat(),
-        "backend": "single GPU CUDA float64", "build": str(BUILD),
-    })
-    print(f"\nInstalled {case}\nNo simulation started. Begin with:\ncd {case/'01_Meshgen'}\n./mpcns_pre")
 
 
 def checked_values(stage, config, overrides):
@@ -390,19 +349,11 @@ def _run_locked(values, sources, out):
 def main(invocation_dir):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    setup = sub.add_parser("install", help="build and create four case folders; does not run them")
-    setup.add_argument("destination", nargs="?", default=str(mg.TMP / "MercuryGpu"))
-    setup.add_argument("--skip-build", action="store_true", help="reuse an existing successful build")
     run = sub.add_parser("run", help="read a stage's config.yml; accepts key=value overrides")
     run.add_argument("stage")
     run.add_argument("--dry-run", action="store_true", help="show resolved parameters without generating a mesh or using a GPU")
     run.add_argument("parameters", nargs="*")
     args, extra = parser.parse_known_args()
-    if args.action == "install":
-        if extra:
-            parser.error("unexpected arguments: " + " ".join(extra))
-        install((invocation_dir / args.destination).resolve(), args.skip_build)
-        return
     stage = mg.confined((invocation_dir / args.stage).resolve())
     if stage.name not in STAGES:
         raise ValueError(f"Expected one of {', '.join(STAGES)}")

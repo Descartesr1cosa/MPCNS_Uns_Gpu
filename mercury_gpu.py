@@ -2,37 +2,43 @@
 """Conda Python driver for the single-GPU Mercury two-ion Hall-MHD solver."""
 from pathlib import Path
 import os
-ROOT = Path(__file__).resolve().parent.parent
-PROJECT = ROOT / "MPCNS_Uns_Gpu"
-TMP = ROOT / "tmp"
+from mercury_workflow.paths import PROJECT, ROOT, WORK_ROOT, BUILD_ROOT, RUNTIME_ROOT
+# TMP remains an alias for the low-level CLI and historical validation scripts.
+TMP = WORK_ROOT
 def confined(path):
     path = Path(path).expanduser().resolve()
     if not path.is_relative_to(TMP.resolve()):
-        raise ValueError(f"All generated files must be under {TMP}: {path}")
+        raise ValueError(f"Generated files must be inside installation {WORK_ROOT}: {path}")
     return path
 def environment():
-    for name in ("cache", "home", "mpi", "shm", "run"):
-        confined(TMP / name).mkdir(parents=True, exist_ok=True)
-    mpi = os.environ.get("MERCURY_MPI_ROOT", "/opt/hpcx/ompi5")
-    cuda = os.environ.get("CUDA_HOME", "/usr/local/cuda")
+    WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    for name in ("cache", "home", "mpi", "shm"):
+        confined(RUNTIME_ROOT / name).mkdir(parents=True, exist_ok=True)
+    mpi = os.environ.get("MERCURY_MPI_ROOT", "")
+    cuda = os.environ.get("CUDA_HOME", "")
     updates = {
-        "TMPDIR": str(TMP), "TMP": str(TMP), "TEMP": str(TMP),
-        "HOME": str(TMP/"home"), "XDG_CACHE_HOME": str(TMP/"cache"),
-        "CUDA_CACHE_PATH": str(TMP/"cache/cuda"), "PYTHONDONTWRITEBYTECODE": "1",
-        "MPLCONFIGDIR": str(TMP/"cache/matplotlib"),
-        "OPAL_PREFIX": mpi, "PRTE_PREFIX": mpi, "PMIX_PREFIX": mpi,
-        "OMPI_MCA_btl_sm_backing_directory": str(TMP/"shm"),
-        "OMPI_MCA_orte_tmpdir_base": str(TMP/"mpi"),
-        "PMIX_MCA_ptl_base_tmpdir": str(TMP/"mpi"),
-        "PRTE_MCA_prte_tmpdir_base": str(TMP/"mpi"),
+        "MERCURY_WORK_ROOT": str(WORK_ROOT), "MERCURY_BUILD_ROOT": str(BUILD_ROOT),
+        "TMPDIR": str(RUNTIME_ROOT), "TMP": str(RUNTIME_ROOT), "TEMP": str(RUNTIME_ROOT),
+        "HOME": str(RUNTIME_ROOT/"home"), "XDG_CACHE_HOME": str(RUNTIME_ROOT/"cache"),
+        "CUDA_CACHE_PATH": str(RUNTIME_ROOT/"cache/cuda"), "PYTHONDONTWRITEBYTECODE": "1",
+        "MPLCONFIGDIR": str(RUNTIME_ROOT/"cache/matplotlib"),
+        "OMPI_MCA_btl_sm_backing_directory": str(RUNTIME_ROOT/"shm"),
+        "OMPI_MCA_orte_tmpdir_base": str(RUNTIME_ROOT/"mpi"),
+        "PMIX_MCA_ptl_base_tmpdir": str(RUNTIME_ROOT/"mpi"),
+        "PRTE_MCA_prte_tmpdir_base": str(RUNTIME_ROOT/"mpi"),
         "OMPI_ALLOW_RUN_AS_ROOT": "1", "OMPI_ALLOW_RUN_AS_ROOT_CONFIRM": "1",
         "CUBLAS_WORKSPACE_CONFIG": ":4096:8", "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
     }
     os.environ.update(updates)
-    os.environ["PATH"] = f"{mpi}/bin:{cuda}/bin:" + os.environ.get("PATH", "")
-    os.environ["LD_LIBRARY_PATH"] = f"{mpi}/lib:{cuda}/lib64:" + os.environ.get("LD_LIBRARY_PATH", "")
-    os.chdir(TMP)
+    if mpi:
+        os.environ.update(OPAL_PREFIX=mpi, PRTE_PREFIX=mpi, PMIX_PREFIX=mpi)
+    for prefix, libdir in ((mpi, "lib"), (cuda, "lib64")):
+        if prefix:
+            os.environ["PATH"] = f"{prefix}/bin:" + os.environ.get("PATH", "")
+            os.environ["LD_LIBRARY_PATH"] = f"{prefix}/{libdir}:" + os.environ.get("LD_LIBRARY_PATH", "")
+    os.chdir(WORK_ROOT)
+
 environment()
 import argparse
 import ctypes as ct
@@ -49,7 +55,7 @@ DP = ct.POINTER(ct.c_double)
 IP = ct.POINTER(ct.c_int64)
 def ptr(a): return a.ctypes.data_as(DP)
 def library():
-    lib = ct.CDLL(str(TMP/"build/libmercury_gpu.so"))
+    lib = ct.CDLL(str(BUILD_ROOT/"libmercury_gpu.so"))
     lib.mg_create.argtypes = [ct.c_char_p, ct.c_int]; lib.mg_create.restype = ct.c_void_p
     lib.mg_destroy.argtypes = [ct.c_void_p]
     lib.mg_device.argtypes = [ct.c_void_p]; lib.mg_device.restype = ct.c_char_p
@@ -160,10 +166,10 @@ def prepare_case(a):
     overrides=list(a.set)
     geometry = Path(a.geometry).resolve() if a.geometry else work/"geometry"
     if not a.geometry:
-        command([TMP/"build/Preprocess/mpcns_pre",template/"01_Meshgen/mesh.txt",
+        command([BUILD_ROOT/"Preprocess/mpcns_pre",template/"01_Meshgen/mesh.txt",
                  f"cs_ncube={a.ncube}",f"cs_nr={a.nr}",f"cs_nsolid={a.nsolid}",
                  "proc_num=1","write_vtk=0",f"output_dir={work/'geometry'}"],work/"mesh.log")
-    argv=[TMP/"build/mercury_export",template/"02_MercuryRun/physics.txt",template/"02_MercuryRun/numerics.txt",
+    argv=[BUILD_ROOT/"mercury_export",template/"02_MercuryRun/physics.txt",template/"02_MercuryRun/numerics.txt",
           *overrides,f"geometry_dir={geometry}",f"bundle={work/'mercury.bundle'}",
           f"cpu_steps={a.cpu_steps}",f"max_Time={a.end_time}",f"output_dir={work/'cpu_output'}","write_vtk=0"]
     command(argv,work/"export.log")

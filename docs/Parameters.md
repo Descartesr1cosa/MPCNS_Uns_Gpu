@@ -122,18 +122,36 @@ GPU 保留原双精度和 floor 行为；诊断检查所有场量有限且流体
 
 ## 环境与路径
 
-所有运行/安装/构建/缓存都限制在 `/workspace/case/Mercury4/tmp`。
-配置模板和源代码位于 `MPCNS_Uns_Gpu`；读取外部网格/初值可以，但输出到 tmp 外会被拒绝。
-程序从任何目录调用时都会将内部工作目录切到 tmp；配置路径仍按配置文件所在目录解析。
+推荐用 environment.yml 在稳定位置一次性创建 Conda 环境，然后重复使用：
 
-| 环境变量 | 默认值 | 用途 |
+```bash
+conda env create -f environment.yml -p /path/to/envs/mpcns-gpu
+conda activate /path/to/envs/mpcns-gpu
+bash install.sh /path/to/run1
+bash install.sh /path/to/run2
+```
+
+`bash install.sh [安装目录] [--env-path 环境目录]`。默认目标为源码 run/；相对路径按当前终端目录解析。
+构建固定在源码 build/，已加入 .gitignore；安装目标接收程序、Python 驱动和原生依赖。
+已有构建时安装不编译；用 --rebuild 或 bash tools/build.sh 主动更新。--skip-build 在缺少构建时直接报错。
+
+新安装默认复用启动安装器的 Python 环境；--env-path 显式指定已有环境。
+只读验证 Python >= 3.10、NumPy >= 1.24 且 < 3，不执行 conda/pip、不修改包。
+安装时需要 patchelf，可在所选环境或 PATH 中提供。
+重装保留原环境选择；旧 .env 不自动删除。
+启动器记录环境的绝对路径，自动加载对应 Python 和运行目录的库，无需手动激活环境。
+
+| 环境变量 | 默认选择 | 用途 |
 |---|---|---|
-| CONDA_PYTHON | /workspace/software/miniconda3/envs/Mercury/bin/python | 已有 Conda 环境解释器 |
-| CUDA_HOME | /usr/local/cuda | 已有 CUDA 工具与运行库 |
-| MERCURY_MPI_ROOT | /opt/hpcx/ompi5 | CPU 预处理/导出适配器依赖的 MPI |
-| CUDA_ARCH | sm_89 | RTX 4090 架构；构建时使用 |
-| JOBS | 8 | CMake 构建并行数 |
+| MERCURY_PYTHON | 已激活 Conda 的 Python，然后 PATH 的 python3/python | 运行安装器，新安装默认复用其所属环境 |
+| CONDA_PYTHON | 兼容旧用法 | MERCURY_PYTHON 未设时采用 |
+| CUDA_HOME | PATH 中 nvcc 所属目录，或存在的 /usr/local/cuda | 编译时 CUDA Toolkit |
+| MERCURY_MPI_ROOT | PATH 中 mpicxx/mpic++ 所属前缀 | 可选：MPI 安装位置 |
+| CUDA_ARCH | nvidia-smi 检测第一张可见 GPU 的计算能力 | 无 GPU 时需显式指定，例如 sm_89 |
+| JOBS | 8 | CMake 编译并行数 |
+| MERCURY_WORK_ROOT | 源码/run | 底层工具工作目录；安装和启动器设置实际目录 |
+| MERCURY_BUILD_ROOT | 源码/build | 底层运行工具可覆盖；构建/安装固定使用源码/build，启动器使用自身 runtime/bin |
 
-这些设置只影响当前进程和子进程，不修改 Conda、MPI/CUDA、shell 启动文件或系统配置。
-修改 MPI 安装后应在 tmp 内使用一致的构建配置重新编译，不要混用不兼容的 MPI。
-安装后的启动器引用源码项目和 tmp/build；移动源码后重新安装以刷新路径。
+源码与运行目录可以分开；只需保留记录的环境路径。建议环境放在独立稳定的 envs/ 目录，而非 build/ 或某个临时算例中。
+改变 MPI/CUDA/编译器时重新构建，避免 ABI 不兼容。
+运行输出仍限于所选安装目录内，配置文件相对路径按配置文件所在目录解析。

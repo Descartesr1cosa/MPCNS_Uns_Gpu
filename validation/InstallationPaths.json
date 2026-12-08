@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "host": "lab",
+  "physical_gpu_index": 1,
+  "status": "passed",
+  "installation_paths": {
+    "absolute_reinstall_preserved_inputs": true,
+    "default": {
+      "work_root": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run",
+      "build_root": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/build",
+      "output_dir": "/workspace/case/Mercury4/MPCNS_Uns_Gpu/run/CASE/02_MercuryRun/DATA"
+    },
+    "custom": {
+      "work_root": "/workspace/case/Mercury4/Mercury GPU install check",
+      "build_root": "/workspace/case/Mercury4/Mercury GPU install check/build",
+      "output_dir": "/workspace/case/Mercury4/Mercury GPU install check/CASE/02_MercuryRun/DATA"
+    },
+    "legacy": {
+      "work_root": "/workspace/case/Mercury4/tmp/MercuryGpu",
+      "build_root": "/workspace/case/Mercury4/tmp/build",
+      "output_dir": "/workspace/case/Mercury4/tmp/MercuryGpu/CASE/02_MercuryRun/DATA"
+    }
+  },
+  "full_builds_passed": [
+    "default <source>/run",
+    "relative path containing spaces outside Mercury4/tmp"
+  ],
+  "default_install_from_another_working_directory": true,
+  "install_help_passed": true,
+  "quoted_home_path_resolved_before_runtime_without_creating_files": true,
+  "four_stage_workflow": {
+    "status": "passed",
+    "directory": "/workspace/case/Mercury4/Mercury GPU install check/workflow_test_1796699829828215961",
+    "coarse_cells": 1152,
+    "fine_cells": 2391,
+    "restart_bitwise_equal": true,
+    "restart_new_directory_bitwise_equal": true,
+    "coarse_final": {
+      "time": 0.14637826265261378,
+      "dt": 0.02666838215586423,
+      "induction_residual": 8.015159149723438e-05,
+      "gamma": 1.6667,
+      "nc": 1152,
+      "nf": 3552,
+      "ne": 3672,
+      "step": 6,
+      "induction_iterations": 35
+    },
+    "fine_final": {
+      "time": 0.17390999459465017,
+      "dt": 0.009235407171336944,
+      "induction_residual": 9.957659398001677e-05,
+      "gamma": 1.6667,
+      "nc": 2391,
+      "nf": 7656,
+      "ne": 8169,
+      "step": 3,
+      "induction_iterations": 21
+    },
+    "vtk_entries": 4,
+    "vtk_piece_references_valid": true,
+    "preserved_user_inputs": true,
+    "all_outputs_confined": true
+  },
+  "workflow_command_count": 17,
+  "workflow_log": "/workspace/case/Mercury4/tmp/install_path_workflow_pass.log",
+  "reference_source_hashes_unchanged": 130,
+  "original_cpu_git_worktree_clean": true,
+  "syntax_checks": {
+    "python_files": 22,
+    "bash_files": 4
+  },
+  "test_processes_finished": true
+}

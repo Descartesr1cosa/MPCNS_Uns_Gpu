@@ -58,8 +58,13 @@ void convert_state(const LocalMesh&lm,mhd::Config cfg,const std::string&input){
   for(Id i=0;i<cx.count(dim);i++)for(int k=0;k<ncomp;k++)out.at(cx.ent[di(dim)].gid[i]*ncomp+k)=v[ncomp*i+k];
   return out;
  };
- std::filesystem::create_directories(cfg.output_dir);
- const std::string fields=cfg.output_dir+"/fields_final.unsb";
+ const auto output_dir=std::filesystem::absolute(cfg.output_dir);
+ std::filesystem::create_directories(output_dir);
+ const std::string fields=(output_dir/"fields_final.unsb").string();
+ // The reference VTK writer has fixed-size filename buffers. Keep its filenames
+ // short while allowing any installation path (including long paths/spaces).
+ std::filesystem::current_path(output_dir);
+ cfg.output_dir=".";
  io::write_fields(fields,topology_hash(cx),{
   {"U_H",Dim::Cell,5,reorder(h,Dim::Cell,5)},{"U_Na",Dim::Cell,5,reorder(na,Dim::Cell,5)},
   {"B",Dim::Face,1,reorder(phi,Dim::Face,1)},{"_time",Dim::Node,1,{time}}});
@@ -68,7 +73,7 @@ void convert_state(const LocalMesh&lm,mhd::Config cfg,const std::string&input){
  solver.write_global_fields(fields);
  if(cfg.write_vtk)solver.write_vtk();
  std::cout<<"Converted GPU step "<<step<<" at time "<<std::setprecision(17)<<time<<" to "<<fields;
- if(cfg.write_vtk)std::cout<<" and "<<cfg.output_dir<<"/solution.pvd";
+ if(cfg.write_vtk)std::cout<<" and "<<(output_dir/"solution.pvd").string();
  std::cout<<"\n";
 }
 

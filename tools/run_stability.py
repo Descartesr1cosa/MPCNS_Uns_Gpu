@@ -16,7 +16,7 @@ args=a.parse_args()
 out=mg.confined(args.output);out.mkdir(parents=True,exist_ok=True)
 if (out/'summary.json').exists():raise RuntimeError('Choose a fresh output directory')
 (out/'pid').write_text(str(os.getpid()))
-cuda=ct.CDLL('/usr/local/cuda/lib64/libcudart.so')
+cuda=ct.CDLL(str(Path(os.environ.get('CUDA_HOME','/usr/local/cuda'))/'lib64/libcudart.so'))
 cuda.cudaMemGetInfo.argtypes=[ct.POINTER(ct.c_size_t),ct.POINTER(ct.c_size_t)]
 def memory():
     free,total=ct.c_size_t(),ct.c_size_t()

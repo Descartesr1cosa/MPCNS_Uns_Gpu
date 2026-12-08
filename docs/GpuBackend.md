@@ -1,10 +1,10 @@
 # MPCNS_Uns_Gpu — Mercury CUDA version
 
-本项目先迁移水星模拟。使用现有 Conda `Mercury` 环境的 Python 驱动 CUDA/C++ 求解器，单张 GPU、全程 float64。网格生成、参数解析和结果导出复用原 C++ 实现；流体通量、空间重构、源项、回旋积分、UCT 电动势、CT 磁场更新、Hall/电阻算子及 GMRES 大向量运算在 GPU 上执行。GMRES 的小型 Hessenberg 矩阵和迭代控制留在 CPU。
+本项目先迁移水星模拟。使用 Python 驱动 CUDA/C++ 求解器，单张 GPU、全程 float64。网格生成、参数解析和结果导出复用原 C++ 实现；流体通量、空间重构、源项、回旋积分、UCT 电动势、CT 磁场更新、Hall/电阻算子及 GMRES 大向量运算在 GPU 上执行。GMRES 的小型 Hessenberg 矩阵和迭代控制留在 CPU。
 
 原项目 `/workspace/case/Mercury4/MPCNS_Uns` 未改动。`reference/` 是所需源代码的独立副本，数值源文件保持不变；其中 Earth 的文件仅用于原网格预处理器已有的链接依赖，不表示已迁移地球模型。`SOURCE_MANIFEST.json` 记录 130 个参考源文件的 SHA256。仅参考副本的 CMake 入口作了目标裁剪和适配器添加。
 
-所有构建、缓存、网格、检查点、输出和运行目录都在 `/workspace/case/Mercury4/tmp`。Python 入口会拒绝该目录以外的输出路径。不安装软件，不改现有 Conda 环境、MPI/CUDA 安装或 shell 配置。现有 MPI 包装器需要的 `OPAL_PREFIX` 等变量仅对子进程设置。
+以下旧版验证数据保留在 `/workspace/case/Mercury4/tmp`。当前工作目录已可配置，默认是源码目录/run；输出校验跟随所选工作目录。新版安装器复用按依赖清单准备的 Python 环境并复制运行依赖，不改现有 Conda 环境、MPI/CUDA 安装或 shell 配置。现有 MPI 包装器需要的 `OPAL_PREFIX` 等变量仅对子进程设置。
 
 ## 已支持的数值路径
 
@@ -19,9 +19,19 @@
 
 本阶段不支持多 GPU/MPI 域分解、`time_order=2`、稳态局部时间步/多重网格、ILU 预条件或其他行星模型。不支持的积分/预条件设置在适配时显式报错。GPU 内存不足和 GMRES 不收敛也会报错，不会静默切回 CPU 或接受未收敛步。双精度 floor 行为与原求解器一致。
 
+## 本页历史路径的使用
+
+本页保留首次移植时的底层 CLI 和已验证数据路径。新算例优先使用项目首页的 install.sh 四阶段入口。
+若需要继续使用下面的旧 tmp 路径，先在当前终端明确选择原工作目录：
+
+```bash
+export MERCURY_WORK_ROOT=/workspace/case/Mercury4/tmp
+export MERCURY_BUILD_ROOT=/workspace/case/Mercury4/MPCNS_Uns_Gpu/build
+```
+
 ## 环境与构建
 
-本次使用：`/workspace/software/miniconda3/envs/Mercury/bin/python`（Python 3.12.14，已有 NumPy），CUDA 13.4，NVIDIA RTX 4090，GNU C++ 13.3。无新增 pip/conda 包。
+本次使用：`/workspace/software/miniconda3/envs/Mercury/bin/python`（Python 3.12.14，已有 NumPy），CUDA 13.4，NVIDIA RTX 4090，GNU C++ 13.3。这是首次迁移时使用的环境；新版 install.sh 只验证、记录并复用已有 Python 环境。
 
 ```bash
 ssh lab
@@ -31,7 +41,7 @@ cd /workspace/case/Mercury4/tmp
 bash ../MPCNS_Uns_Gpu/tools/run.sh build
 ```
 
-构建产物位于 `tmp/build/`：`libmercury_gpu.so`、`mercury_export`、`Preprocess/mpcns_pre`、`MercuryUns/MercuryUns`。默认 CUDA 编译架构是本服务器 RTX 4090 对应的 `sm_89`。Python 启动器使用 Conda 环境的解释器，无需修改全局 Python 或激活脚本。
+当前构建产物位于源码 `build/`（旧结果使用的 `tmp/build` 仍保留）：`libmercury_gpu.so`、`mercury_export`、`Preprocess/mpcns_pre`、`MercuryUns/MercuryUns`。CUDA 编译架构自动检测，也可用 CUDA_ARCH 显式指定。Python 启动器使用 Conda 环境的解释器，无需修改全局 Python 或激活脚本。
 
 ## 新建并运行水星算例
 
@@ -64,7 +74,7 @@ bash ../MPCNS_Uns_Gpu/tools/run.sh prepare --name my_refined \
   --set init_fields=/workspace/case/Mercury4/tmp/run/refined_geometry/fine_fields.unsb
 ```
 
-`prepare` 只读取已有网格/场文件。输出目录不能位于 `tmp` 以外。
+`prepare` 只读取已有网格/场文件。输出目录应位于当前 `MERCURY_WORK_ROOT` 内。
 
 ## 检查点和 ParaView
 

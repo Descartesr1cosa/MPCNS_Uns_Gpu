@@ -1,42 +1,103 @@
 # MPCNS_Uns_Gpu：水星单卡版本
 
-在 Conda Python 中驱动 CUDA float64 求解器。使用方式与 CPU 项目一致：安装生成 `CASE`，进入编号目录，修改 `config.yml` / `*.txt`，运行该目录中的程序。
+在 Python 中驱动 CUDA float64 求解器。使用方式与 CPU 项目一致：安装生成 `CASE`，进入编号目录，修改 `config.yml` / `*.txt`，运行该目录中的程序。
 
 目前支持水星 H⁺/Na⁺ 双离子、Hall/电阻半隐式感应、CT、GMRES 和一阶/二阶空间重构；单 GPU，`time_order=1`。网格生成、加密、插值和原格式导出仍使用 CPU 预处理器。已验证的数值内核保持不变。
 
 ## 安装
 
-在 lab 上执行：
+推荐方案：**独立 Conda 环境准备一次，源码构建一次，任意多个运行目录复用该环境。**
+环境放在稳定目录，与源码、build 和具体算例分开。安装器不会调用 conda/pip 创建或升级环境。
+
+首次准备环境（Linux / WSL2，只做一次）：
 
 ```bash
-cd /workspace/case/Mercury4/tmp
-bash ../MPCNS_Uns_Gpu/install.sh /workspace/case/Mercury4/tmp/MercuryGpu
+cd MPCNS_Uns_Gpu
+conda env create -f environment.yml -p /path/to/envs/mpcns-gpu
+conda activate /path/to/envs/mpcns-gpu
 ```
 
-省略工作目录时也默认安装到 `tmp/MercuryGpu`。安装会构建所需程序并建立以下目录，**不会启动任何模拟**：
+然后安装任意多个算例：
+
+```bash
+bash install.sh /path/to/run1
+bash install.sh /path/to/run2
+# 不指定目标时，默认是源码/run
+bash install.sh
+
+# 也可以不激活环境，而是明确指定已有环境
+bash install.sh /path/to/run3 --env-path /path/to/envs/mpcns-gpu
+```
+
+**构建只放在源码目录的 build/，并由 Git 忽略。** 第一次安装缺少构建时自动编译；后续安装直接复用，不调用编译器。
+修改 C++ / CUDA 源码后，执行 `bash tools/build.sh` 或 `bash install.sh /path/to/MercuryRun --rebuild` 更新构建。
+`--skip-build` 则要求已有完整构建，否则报错。
+
+安装目录包含：
 
 ```text
-tmp/MercuryGpu/
+<安装目录>/
+├── runtime/
+│   ├── app/                    Python 驱动、配置解析和模型定义的副本
+│   ├── bin/                    网格预处理器、格式转换程序、GPU 求解库
+│   ├── lib/                    递归收集的动态库，包括 cuBLAS 与 MPI 依赖
+│   ├── mpi/                    MPI 运行组件及数据文件
+│   ├── cuda/                   CUDA runtime
+│   └── dependencies.json       依赖来源记录
+├── .runtime/                   运行临时文件与缓存
 ├── installation.json
 └── CASE/
-    ├── README.md
-    ├── 01_Meshgen/          mpcns_pre、run.sh、config.yml、mesh.txt、partition.txt
-    ├── 02_MercuryRun/       MercuryUns、run.sh、config.yml、physics.txt、numerics.txt、run.txt
-    ├── 03_MercuryRefine/    mpcns_pre、run.sh、config.yml、refine.txt
-    └── 04_MercuryRunFine/   MercuryUns、run.sh、config.yml、run.txt
+    ├── 01_Meshgen/              建立基础网格
+    ├── 02_MercuryRun/           粗网格计算
+    ├── 03_MercuryRefine/        加密、插值
+    └── 04_MercuryRunFine/       细网格续算
 ```
 
-重复安装保留已有参数和说明文件，只刷新启动器。`--skip-build` 可复用已有构建。
-02/04 中的 `MercuryUns` 是 **GPU 启动器**，名称与 CPU 版相同；启动时打印 `CUDA float64` 和设备信息。每个目录也可使用 `./run.sh`。
+安装会复制原生程序、运行库和 Python 驱动。运行目录只通过环境的绝对路径找到 Python，
+不依赖源码/build 中的程序或 Python 文件。源码与编译缓存可单独管理；所选环境目录必须保留。
+启动器会自动配置环境路径，**运行时无需手动 conda activate**。
+重复安装保留已有参数、结果和环境选择；安装结束不会自动开始模拟。
 
-现成环境：`/workspace/software/miniconda3/envs/Mercury/bin/python`、NumPy、CUDA、CMake、C++ 编译器和 MPI。不会安装包或修改环境。可通过 `CONDA_PYTHON`、`CUDA_HOME`、`MERCURY_MPI_ROOT`、`CUDA_ARCH`、`JOBS` 指定现有工具，详见 [环境说明](docs/Parameters.md#环境与路径)。
+## Python 环境与新机器
+
+`environment.yml` 声明推荐的 Conda 环境，`requirements-runtime.txt` 声明 Python/patchelf 包依赖。
+推荐独立 Conda 环境；已有兼容 venv 也可以直接复用。
+
+- 新安装默认采用启动安装器的 Python 所属环境（通常是已激活的 Conda 环境）。
+- `--env-path` 指定环境目录，要求其中有 bin/python、Python >= 3.10、NumPy >= 1.24 且 < 3；安装时环境或 PATH 中还需 patchelf。
+- 安装器只检查并记录环境，不下载、安装、升级或删除其中的包。不兼容时会报错，交由使用者按依赖清单准备。
+- 重装默认沿用 installation.json 记录的环境；用 --env-path 可显式切换。旧安装遗留的 .env 会保留，不自动删除。
+- 多个算例可以指向同一个环境；环境路径必须保留，包升级会共同影响这些算例。
+- 源码和运行目录都不应承担环境生命周期。新部署推荐 /path/to/envs/mpcns-gpu 这样的稳定位置；已满足依赖的环境无需重建。
+
+可通过 `MERCURY_PYTHON=/path/to/python` 指定运行安装器的解释器；否则使用已激活 Conda 的 Python，或 PATH 中的 python3/python。
+运行目录只记录所选环境的绝对路径，不写死任何集群的 Conda 名称或安装路径。
+
+Conda 在同一文件系统上可能通过硬链接共享包缓存，因此多个环境单独 du 的数值不能直接相加；
+直接复用同一环境还能避免重复创建和解析。MPI/CUDA 原生运行库仍复制到每个运行目录，以减少运行目录对源码的依赖。
+
+[Python 官方说明](https://docs.python.org/3/library/venv.html)指出 venv 依赖基础 Python，不能作为可随意复制到另一台机器的环境。
+迁移机器时，应按清单在新机器准备一次环境，然后为多个运行目录指定该环境。
+跨机器复用原生构建还要求 Linux ABI、CPU 架构、GPU 架构和驱动兼容。当前支持 Linux 和 WSL2。
+
+编译机器需要 CMake、C++ 编译器、MPI 开发工具、CUDA Toolkit 和 Python；这些属于构建依赖，environment.yml 不安装驱动或 CUDA 编译工具链。
+运行机器需要兼容的 NVIDIA 驱动和系统 glibc。详见[环境参数](docs/Parameters.md#环境与路径)。
+
+## 编译过程
+
+1. CMake 配置源码 build/，再由 `cmake --build` 增量编译 C++ 网格工具、格式适配器和 CPU 参考程序。
+2. 脚本调用 nvcc 编译 GPU 库；源码、编译参数及编译器版本未变时复用已有库。
+3. 安装器验证已有 Python 环境，复制程序、Python 文件、MPI/CUDA 动态库与运行组件，并检查动态依赖。
+4. 生成四阶段启动器，并执行参数解析检查；不运行时间积分。
+
+CMake 组织 C++ 构建，nvcc 编译 CUDA；Python 文件由记录的共享环境直接解释执行。
 
 ## 四阶段运行
 
-下面每条命令由使用者手动执行，安装器不自动串行运行：
+以下以默认的源码 run/ 安装为例；自定义安装时，把路径前缀换成所选安装目录。每条命令由使用者手动执行，安装器不自动串行运行：
 
 ```bash
-cd /workspace/case/Mercury4/tmp/MercuryGpu/CASE/01_Meshgen
+cd /workspace/case/Mercury4/MPCNS_Uns_Gpu/run/CASE/01_Meshgen
 ./mpcns_pre                       # 01：建立基础网格，默认 27,648 单元
 
 cd ../02_MercuryRun
@@ -114,7 +175,7 @@ GPU `load_profile.json` 是 GPU 性能报告，不是 CPU 分区成本模型；0
 
 ```text
 mercury_case.py             安装/四阶段入口
-mercury_workflow/           配置解析、安装、阶段串接、输出与续算
+mercury_workflow/           安装路径、配置解析、阶段串接、输出与续算
 mercury_gpu.py              CUDA ctypes 驱动、状态和检查点接口
 gpu/                       CUDA 内核、GMRES、原 C++ 格式适配器
 case_template/Mercury/     安装模板与默认参数
@@ -123,4 +184,4 @@ tools/                     环境、构建、回归与性能记录工具
 docs/                      使用说明和验证记录
 ```
 
-Git 只记录源码、参数模板、文档和小型验证摘要。所有安装目录、构建、运行、缓存和数据都放在 `/workspace/case/Mercury4/tmp`，不进入仓库。原 CPU 项目及 Mercury3 参考目录均不修改。
+Git 只记录源码、参数模板、文档和小型验证摘要。默认 `build/` 和 `run/` 已加入 .gitignore；构建位于源码 build/，环境由使用者按依赖清单单独管理，算例及运行缓存位于所选安装目录。原 CPU 项目及 Mercury3 参考目录均不修改。
