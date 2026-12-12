@@ -1,0 +1,15 @@
+//=============================================================================
+// Mars case mesh (coarse test): cubed-sphere, NO solid shell.  The inner boundary (tag "inner") is the lower ion boundary at
+// 100 km altitude, r = 1 + 100 km / 3396 km = 1.02945 R_M, and is a wall with the photochemical-equilibrium ghost state.
+//   cd 01_Meshgen && ./mpcns_pre   (config.yml: output folder, nproc)
+// cs_r_surf must stay 0 here (no solid layers).  Domain: ellipsoid x[-10,4] y,z[-6,6] (sun at +x), geometric radial growth.
+//=============================================================================
+string mesh_source        cubed_sphere
+int    cs_ncube           8               // cells per panel edge
+int    cs_nsolid          0
+int    cs_nr              24              // radial layers
+double cs_r_in            1.02945         // Mars radius + 100 km
+double cs_r_stretch       1.18
+bool   cs_ellipsoid       1
+string cs_ell_lo          -10 -6 -6
+string cs_ell_hi          4 6 6

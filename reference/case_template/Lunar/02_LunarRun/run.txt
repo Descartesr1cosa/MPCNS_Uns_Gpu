@@ -1,0 +1,12 @@
+//=============================================================================
+// Moon RUN CONTROL: how long to run and what to write.  Physics: physics.txt.  Numerics: numerics.txt.
+//=============================================================================
+double max_Time        20.0     // nondimensional end time (L_ref / U_ref = 4.34 s): the solar wind crosses the 14 R_L domain once in ~14
+// double max_Time_s   300.0    // end time in seconds (overrides max_Time)
+double max_Nstep       100000000
+int    log_every       500      // steps between log lines
+int    output_step     0        // steps between ParaView dumps (0 = first and last only)
+int    restart_step    0        // steps between rewrites of DATA/fields_final.unsb (0 = only at the end)
+// string output_times_s 60 68 90 180 300   // extra dumps at these times [s] (the step is shortened to hit them): VTK + DATA/fields_tXXXXX.XXXs.unsb
+bool   write_vtk       1        // ParaView output (DATA/solution.pvd): rho, p, T_K, u, B_induced, B_total, J, material, sigma_S_m, eta_nd, n_cc, u_kms, B_nT, J_nA_m2
+bool   write_fields    1        // fields_final.unsb (restart / refinement input)

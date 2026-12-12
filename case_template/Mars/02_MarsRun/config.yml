@@ -1,0 +1,10 @@
+# 02 十离子 Hall-MHD 计算。运行 ./MarsUns（GPU 启动器）或 ./run.sh。
+task: run
+geometry_dir: ../01_Meshgen/geometry
+output_dir: DATA
+init_fields: ""                         # 空：自由来流；或同一网格上的 fields_final.unsb。
+restart_checkpoint: ""                  # 原生 GPU 续算：DATA/latest.npz 或 DATA/final.npz。
+Crustal_Dipoles_File: Dipoles_4840      # 壳场偶极子表（physics.txt 中 is_Crustal_Bfield 1 时读取）。
+device: 0
+nproc: 1
+settings: [physics.txt, numerics.txt, run.txt]

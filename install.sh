@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash install.sh [directory] [--env-path PREFIX] [--rebuild|--skip-build]
+# Usage: bash install.sh [directory [Mercury|Lunar|Mars]] [--env-path PREFIX] [--rebuild|--skip-build]
 # Default destination: <source>/run; build cache: <source>/build.
 set -euo pipefail
 source "$(dirname "$0")/tools/environment.sh"

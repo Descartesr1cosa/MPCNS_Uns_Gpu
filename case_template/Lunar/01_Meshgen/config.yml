@@ -1,0 +1,6 @@
+# 01 建立月球基础网格（固体月球直到球心 + 等离子体）。运行 ./mpcns_pre。
+task: generate
+output_dir: geometry
+nproc: 1                   # 单 GPU 需要完整单分区网格。
+write_vtk: false
+settings: [mesh.txt, partition.txt]

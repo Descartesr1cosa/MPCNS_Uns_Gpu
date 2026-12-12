@@ -1,0 +1,19 @@
+//=============================================================================
+// Moon coarse mesh, lengths in lunar radii (L_ref = 1737.4 km).  Solid ball r < 1 (resistive interior) + plasma out to the ellipsoid.
+//   r < cs_r_in            : solid "core cube" (cs_ncube^3 cells, Cartesian at the centre, glued conformingly to the panels; no hole, no
+//                            artificial inner boundary - the conductivity table starts at 0.02 R and is held constant below)
+//   cs_r_in .. cs_r_surf   : cs_nsolid uniform solid layers (conductivity profile sampled per edge)
+//   cs_r_surf .. ellipsoid : cs_nr - cs_nsolid fluid layers, geometric growth cs_r_stretch
+//=============================================================================
+string mesh_source        cubed_sphere
+int    cs_ncube           12              // cells per panel edge (and per edge of the core cube)
+bool   cs_core_cube       1               // fill r < cs_r_in with solid cells (0 = hole with a wall at cs_r_in)
+double cs_core_shape      0.65            // core-cube mapping: Cartesian half-width / r_in near the centre (0.6 - 0.7 keeps the cells regular)
+double cs_r_in            0.4             // radius of the core-cube block
+int    cs_nsolid          12              // solid layers 0.4 .. 1.0 (dr = 0.05: 0.80 / 0.85 are nodes; 0.97 lies inside the 0.95 .. 1.00 layer)
+int    cs_nr              40              // total radial layers = solid + fluid (fluid: 28)
+double cs_r_surf          1.0             // lunar surface = solid / plasma interface
+double cs_r_stretch       1.08            // growth rate of the fluid layer thickness (first layer ~0.03 on the dayside)
+bool   cs_ellipsoid       1               // outer boundary: ellipsoid through the box below (rays from the lunar centre)
+string cs_ell_lo          -10 -6 -6       // x y z lower corner  (sun at +x: the wake extends to -x)
+string cs_ell_hi          4 6 6           // x y z upper corner

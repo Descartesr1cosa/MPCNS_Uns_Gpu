@@ -5,7 +5,10 @@ import shlex
 
 PATH_KEYS = {"geometry_dir", "output_dir", "init_fields", "coarse_dir",
              "coarse_fields", "cost_profile", "restart_checkpoint"}
+# File parameters that are part of the physics: resolved like paths, but still handed to the native adapter.
+MODEL_FILE_KEYS = {"Crustal_Dipoles_File", "sw_wave_table"}
 CONTROL_KEYS = PATH_KEYS | {
+    "output_times_s", "max_Time_s",
     "task", "nproc", "proc_num", "device", "max_Time", "max_Nstep", "log_every",
     "output_step", "restart_step", "write_vtk", "write_fields", "write_profile",
     "mpi_launcher", "mpi_args",
@@ -78,7 +81,7 @@ def load_config(path, overrides=()):
             raise ValueError(f"Expected key=value, received {arg!r}")
         values[key.strip()] = _unquote(value.strip())
         provenance[key.strip()] = "command line"
-    for key in PATH_KEYS:
+    for key in PATH_KEYS | MODEL_FILE_KEYS:
         if values.get(key):
             values[key] = str((path.parent / values[key]).expanduser().resolve())
     return values, provenance

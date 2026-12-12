@@ -1,4 +1,4 @@
-"""Install and execute the four CPU-style case stages using the CUDA solver."""
+"""Execute the CPU-style case stages (Mercury, Lunar, Mars) using the CUDA solvers."""
 import argparse
 import ctypes as ct
 from datetime import datetime, timezone
@@ -17,13 +17,8 @@ import xml.etree.ElementTree as ET
 import mercury_gpu as mg
 import numpy as np
 from .config import CONTROL_KEYS, boolean, load_config, number
+from .models import MODELS, model_of_stage
 
-STAGES = {
-    "01_Meshgen": ("generate", "mpcns_pre"),
-    "02_MercuryRun": ("run", "MercuryUns"),
-    "03_MercuryRefine": ("refine", "mpcns_pre"),
-    "04_MercuryRunFine": ("run", "MercuryUns"),
-}
 BUILD = mg.BUILD_ROOT
 
 
@@ -58,15 +53,19 @@ def arguments(values):
     return [f"{key}={value}" for key, value in sorted(values.items())]
 
 
-def require_build():
-    for rel in ["Preprocess/mpcns_pre", "mercury_export", "libmercury_gpu.so"]:
+def require_build(model):
+    rels = ["Preprocess/mpcns_pre"]
+    if model:
+        rels += [MODELS[model]["export"], MODELS[model]["library"]]
+    for rel in rels:
         if not (BUILD / rel).is_file():
             raise ValueError(f"Missing {BUILD / rel}; run install.sh first")
 
 
 def checked_values(stage, config, overrides):
     values, sources = load_config(config, overrides)
-    expected, _ = STAGES[stage.name]
+    model = model_of_stage(stage.name)
+    expected, _ = MODELS[model or "Mercury"]["stages"][stage.name]
     if values.get("task") != expected:
         raise ValueError(f"{stage.name} requires task: {expected}")
     for key in ("nproc", "proc_num"):
@@ -87,14 +86,28 @@ def checked_values(stage, config, overrides):
         number(values, "max_Time", 25.0, minimum=0.0)
         for key in ("write_vtk", "write_fields", "write_profile"):
             boolean(values, key, True)
-        for key in ("steady", "implicit_ideal", "induction_ilu"):
-            if boolean(values, key):
-                raise ValueError(f"GPU backend does not support {key}=1")
-        if number(values, "time_order", 1, integer=True) != 1:
-            raise ValueError("GPU backend supports time_order=1 only")
+        if model == "Mercury":   # the Lunar/Mars references force these off themselves
+            for key in ("steady", "implicit_ideal", "induction_ilu"):
+                if boolean(values, key):
+                    raise ValueError(f"GPU backend does not support {key}=1")
+            if number(values, "time_order", 1, integer=True) != 1:
+                raise ValueError("GPU backend supports time_order=1 only")
+        if model == "Lunar":
+            output_times(values)
         if not values.get("geometry_dir"):
             raise ValueError("Set geometry_dir in config.yml")
     return values, sources
+
+
+def lunar_time_unit(values):
+    """L_ref / U_ref in seconds, with the Lunar defaults of LunarParams::from_params."""
+    return float(values.get("L_ref", 1.7374e6)) / float(values.get("U_ref", 4e5))
+
+
+def output_times(values):
+    """Lunar output_times_s: nondimensional times at which the step is shortened and a dump written."""
+    text = str(values.get("output_times_s", "")).replace(",", " ").split()
+    return sorted(float(x) / lunar_time_unit(values) for x in text)
 
 
 def preprocess(values, sources):
@@ -125,24 +138,20 @@ def write_collection(out, views):
     os.replace(temporary, out / "solution.pvd")
 
 
-def export_state(solver, meta, out, run_id, write_vtk, write_fields, views):
+def export_state(solver, meta, out, run_id, write_vtk, write_fields, views, fields_name="fields_final.unsb"):
     state, info = solver.state(), solver.info()
     snapshot = mg.confined(out / "exports" / f"{run_id}_step_{info['step']:09d}_v{int(write_vtk)}f{int(write_fields)}")
     snapshot.mkdir(parents=True, exist_ok=False)
     raw = snapshot / "gpu.state"
-    with raw.open("wb") as stream:
-        stream.write(struct.pack("<Qqqqd", 0x315354415443524D, info["nc"], info["nf"],
-                                 info["step"], info["time"]))
-        for key in ("U_H", "U_Na", "Phi"):
-            state[key].astype("<f8").tofile(stream)
+    mg.write_state(raw, state, info["step"], info["time"], solver.model)
     params = dict(meta["physics_parameters"], geometry_dir=meta["geometry"],
                   state_in=str(raw), output_dir=str(snapshot), cpu_steps="0",
                   write_vtk=str(int(write_vtk)))
-    native([BUILD / "mercury_export", "-", *arguments(params)], snapshot / "export.log")
+    native([BUILD / MODELS[solver.model]["export"], "-", *arguments(params)], snapshot / "export.log")
     if write_fields:
-        temporary = mg.confined(out / "fields_final.unsb.tmp")
+        temporary = mg.confined(out / (fields_name + ".tmp"))
         shutil.copyfile(snapshot / "fields_final.unsb", temporary)
-        os.replace(temporary, out / "fields_final.unsb")
+        os.replace(temporary, out / fields_name)
     if write_vtk:
         dataset = ET.parse(snapshot / "solution.pvd").find("./Collection/DataSet")
         if dataset is None:
@@ -156,7 +165,7 @@ def export_state(solver, meta, out, run_id, write_vtk, write_fields, views):
     raw.unlink()
 
 
-def run_solver(values, sources):
+def run_solver(values, sources, model):
     out = mg.confined(values["output_dir"])
     out.mkdir(parents=True, exist_ok=True)
     # flock protects the complete solve/export lifetime, and is released on crashes.
@@ -165,10 +174,11 @@ def run_solver(values, sources):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError(f"Another process is using {out}")
-        _run_locked(values, sources, out)
+        _run_locked(values, sources, out, model)
 
 
-def _run_locked(values, sources, out):
+def _run_locked(values, sources, out, model):
+    spec = MODELS[model]
     physics = {k: v for k, v in values.items() if k not in CONTROL_KEYS}
     geometry = Path(values["geometry_dir"])
     mesh = geometry / "part_00000.unsb"
@@ -176,7 +186,8 @@ def _run_locked(values, sources, out):
         raise ValueError(f"Missing {mesh}; run stage 01/03 first")
     mesh_hash = mg.digest(mesh)
     restart = Path(values["restart_checkpoint"]) if values.get("restart_checkpoint") else None
-    bundle = mg.confined(out / "mercury.bundle")
+    name = f"{model.lower()}.bundle"
+    bundle = mg.confined(out / name)
     if restart:
         old = restart.parent
         meta = json.loads((old / "case.json").read_text())
@@ -185,7 +196,7 @@ def _run_locked(values, sources, out):
         if out != old.resolve():
             if any(x.name != ".run.lock" for x in out.iterdir()):
                 raise ValueError("For restart into a new output_dir, choose an empty directory")
-            shutil.copyfile(old / "mercury.bundle", bundle)
+            shutil.copyfile(old / name, bundle)
         if mg.digest(bundle) != meta["bundle_sha256"]:
             raise ValueError("Bundle was changed since the checkpoint was created")
     else:
@@ -197,7 +208,7 @@ def _run_locked(values, sources, out):
             if not Path(values["init_fields"]).is_file():
                 raise ValueError(f"Missing init_fields: {values['init_fields']}")
             params["init_fields"] = values["init_fields"]
-        native([BUILD / "mercury_export", "-", *arguments(params)], out / "prepare.log")
+        native([BUILD / spec["export"], "-", *arguments(params)], out / "prepare.log")
         meta = {"geometry": str(geometry), "mesh_sha256": mesh_hash,
                 "physics_parameters": physics, "bundle_sha256": mg.digest(bundle),
                 "init_fields": values.get("init_fields", "")}
@@ -209,6 +220,8 @@ def _run_locked(values, sources, out):
     target = number(values, "max_Time", 25.0)
     limit = number(values, "max_Nstep", 1000000, integer=True)
     log_every = number(values, "log_every", 100, integer=True)
+    if model == "Lunar" and values.get("max_Time_s"):
+        target = float(values["max_Time_s"]) / lunar_time_unit(values)
     output_every = number(values, "output_step", 0, integer=True)
     checkpoint_every = number(values, "restart_step", 500, integer=True)
     write_vtk = boolean(values, "write_vtk", True)
@@ -238,7 +251,7 @@ def _run_locked(values, sources, out):
     started = init_start
     last_export_step, last_export_vtk, last_export_fields = None, False, False
     try:
-        solver = mg.Mercury(bundle, device)
+        solver = mg.Solver(bundle, device, model)
         if restart:
             solver.restore(restart)
         initial = solver.info()
@@ -263,7 +276,16 @@ def _run_locked(values, sources, out):
                       f"GMRES={last['induction_iterations']:3d}/{last['induction_residual']:.2e}  "
                       f"divB={last['divB_relative']:.3e}  GPU={used/1024**3:.3f} GiB  "
                       f"compute={compute/max(done,1):.4f} s/step", flush=True)
-                if not last["finite"] or min(last[k] for k in ["min_rho_H", "min_rho_Na", "min_p_H", "min_p_Na"]) <= 0:
+                if model == "Lunar":
+                    print(f"              rho=[{last['min_rho_H']:.3e}, {last['max_rho_H']:.3e}]  min(p)={last['min_p_H']:.3e}  "
+                          f"|u|max={last['max_u_H']:.3e}  |B|max={last['max_B']:.3e}  mass={last['mass_H']:.8e}  "
+                          f"floored={last['floored']}", flush=True)
+                elif model == "Mars":
+                    for sp in solver.species:
+                        print(f"      {sp:<4s} mass={last['mass_'+sp]:.5e}  rho=[{last['min_rho_'+sp]:.3e}, "
+                              f"{last['max_rho_'+sp]:.3e}]  pmin={last['min_p_'+sp]:.3e}  |u|max={last['max_u_'+sp]:.3e}", flush=True)
+                bounded = [f"min_{q}_{sp}" for q in ("rho", "p") for sp in solver.species]
+                if not last["finite"] or min(last[k] for k in bounded) <= 0:
                     raise RuntimeError("Non-finite or non-positive state")
 
             def export(vtk, fields):
@@ -279,12 +301,18 @@ def _run_locked(values, sources, out):
             sample()
             if write_vtk:
                 export(True, False)
+            pending = [t for t in (output_times(values) if model == "Lunar" else [])
+                       if t > initial["time"] * (1 + 1e-12)]
             for _ in range(limit):
-                if solver.info()["time"] >= target:
+                if solver.info()["time"] >= target * (1 - 1e-12):
                     stop = "end_time"
                     break
+                now = solver.info()["time"]
+                cap = target - now
+                if pending:
+                    cap = min(cap, pending[0] - now)
                 tick = time.perf_counter()
-                dt = solver.step(target - solver.info()["time"])
+                dt = solver.step(cap)
                 elapsed = time.perf_counter() - tick
                 compute += elapsed
                 done += 1
@@ -297,7 +325,14 @@ def _run_locked(values, sources, out):
                 if profile:
                     step_log.write(json.dumps({**info, "run_id": run_id, "compute_seconds": elapsed}) + "\n")
                     step_log.flush()
-                if done % log_every == 0:
+                if pending and info["time"] >= pending[0] * (1 - 1e-12):
+                    pending.pop(0)
+                    sample()
+                    stamp = f"fields_t{info['time'] * lunar_time_unit(values):09.3f}s.unsb"
+                    tick = time.perf_counter()
+                    export_state(solver, meta, out, run_id + "_timed", write_vtk, True, views, stamp)
+                    output_time += time.perf_counter() - tick
+                if log_every and done % log_every == 0:
                     sample()
                 if checkpoint_every and done % checkpoint_every == 0:
                     tick = time.perf_counter()
@@ -307,7 +342,7 @@ def _run_locked(values, sources, out):
                 want_vtk = bool(output_every and done % output_every == 0 and write_vtk)
                 if want_fields or want_vtk:
                     export(want_vtk, want_fields)
-            if solver.info()["time"] >= target:
+            if solver.info()["time"] >= target * (1 - 1e-12):
                 stop = "end_time"
             if last["step"] != solver.info()["step"]:
                 sample()
@@ -355,8 +390,7 @@ def main(invocation_dir):
     run.add_argument("parameters", nargs="*")
     args, extra = parser.parse_known_args()
     stage = mg.confined((invocation_dir / args.stage).resolve())
-    if stage.name not in STAGES:
-        raise ValueError(f"Expected one of {', '.join(STAGES)}")
+    model = model_of_stage(stage.name)
     params = args.parameters + extra
     config = stage / "config.yml"
     files = [x for x in params if "=" not in x]
@@ -369,8 +403,8 @@ def main(invocation_dir):
     if args.dry_run:
         print(json.dumps({"stage": str(stage), "parameters": values, "sources": sources}, indent=2, ensure_ascii=False))
         return
-    require_build()
+    require_build(model if values["task"] == "run" else None)
     if values["task"] == "run":
-        run_solver(values, sources)
+        run_solver(values, sources, model)
     else:
         preprocess(values, sources)

@@ -10,11 +10,17 @@ import shutil
 import subprocess
 import sys
 
+from mercury_workflow.models import MODELS
+
 PROJECT = Path(__file__).resolve().parents[1]
 BUILD = PROJECT / "build"
-BINARIES = ("Preprocess/mpcns_pre", "mercury_export", "libmercury_gpu.so")
-STAGES = {"01_Meshgen": "mpcns_pre", "02_MercuryRun": "MercuryUns",
-          "03_MercuryRefine": "mpcns_pre", "04_MercuryRunFine": "MercuryUns"}
+
+
+def binaries_of(model):
+    return ("Preprocess/mpcns_pre", MODELS[model]["export"], MODELS[model]["library"])
+
+
+ALL_BINARIES = tuple(dict.fromkeys(x for model in MODELS for x in binaries_of(model)))
 # glibc/loader and the NVIDIA driver belong to the host, never to the bundle.
 HOST_LIBS = re.compile(r"^(?:linux-vdso|ld-linux|lib(?:c|m|dl|rt|pthread|resolv|util|anl)\.so|libcuda\.so|libnvidia-)")
 
@@ -77,12 +83,13 @@ def select_environment(destination, args):
     return Path(sys.prefix).resolve()
 
 
-def bundle_native(destination, patchelf, environment_prefix):
+def bundle_native(destination, patchelf, environment_prefix, model):
+    names = binaries_of(model)
     runtime = destination / "runtime"
     lib = runtime / "lib"
     lib.mkdir(parents=True, exist_ok=True)
     binaries = []
-    for name in BINARIES:
+    for name in names:
         target = runtime / "bin" / name
         copy(BUILD / name, target)
         binaries.append(target)
@@ -94,7 +101,7 @@ def bundle_native(destination, patchelf, environment_prefix):
     target = runtime / "cuda/lib64/libcudart.so"
     copy(cudart, target)
     binaries.append(target)
-    queue = [BUILD / name for name in BINARIES] + [cudart]
+    queue = [BUILD / name for name in names] + [cudart]
     copied, visited, plugin_dirs = {}, set(), set()
     skipped_plugins = {}
     mpi_text = (BUILD / "mpi-home.txt").read_text().strip()
@@ -191,8 +198,10 @@ exec "$MERCURY_PYTHON" -B "$INSTALL/runtime/app/mercury_case.py" run "$STAGE" "$
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Reuse a prepared Python environment; build once, then create multiple Mercury cases.")
+    parser = argparse.ArgumentParser(description="Reuse a prepared Python environment; build once, then create multiple cases.")
     parser.add_argument("destination", nargs="?", default=str(PROJECT / "run"))
+    parser.add_argument("model", nargs="?", choices=sorted(MODELS),
+                        help="one model per case directory; default: the installed one, else Mercury")
     parser.add_argument("--env-path", type=Path,
                         help="reuse this Conda/venv prefix; default: selected Python environment (previous choice on reinstall)")
     group = parser.add_mutually_exclusive_group()
@@ -208,6 +217,11 @@ def main(argv=None):
         raise ValueError("Choose a separate runtime directory, such as <source>/run")
     if args.env_path:
         args.env_path = args.env_path.expanduser().resolve()
+    previous = destination / "installation.json"
+    installed = json.loads(previous.read_text()).get("model", "Mercury") if previous.is_file() else None
+    model = args.model or installed or "Mercury"
+    if installed and model != installed:
+        raise ValueError(f"{destination} holds a {installed} case; install {model} into another directory")
     environment_prefix = select_environment(destination, args)
     runtime = destination / ".runtime"
     for name in ("home", "cache", "mpi", "shm"):
@@ -217,26 +231,29 @@ def main(argv=None):
                       HOME=str(runtime / "home"), XDG_CACHE_HOME=str(runtime / "cache"),
                       PYTHONDONTWRITEBYTECODE="1")
     kind, python, patchelf = reuse_environment(destination, environment_prefix)
-    built = all((BUILD / x).is_file() for x in (*BINARIES, "cuda-home.txt", "mpi-home.txt"))
+    built = all((BUILD / x).is_file() for x in (*ALL_BINARIES, "cuda-home.txt", "mpi-home.txt"))
     if args.rebuild or not built:
         if args.skip_build:
             raise ValueError(f"Missing build files in {BUILD}; run bash tools/build.sh first")
         command(["bash", PROJECT / "tools/build.sh"])
     else:
         print(f"Reusing {BUILD}; no compilation. Use --rebuild after changing source.", flush=True)
-    binaries = bundle_native(destination, patchelf, environment_prefix)
+    binaries = bundle_native(destination, patchelf, environment_prefix, model)
     app = destination / "runtime/app"
-    for name in ("mercury_case.py", "mercury_gpu.py", "gpu/model.h", "tools/environment.sh"):
+    headers = sorted({h for spec in MODELS.values() for h in spec["headers"]})
+    for name in ("mercury_case.py", "mercury_gpu.py", "tools/environment.sh", *headers):
         copy(PROJECT / name, app / name)
     for file in (PROJECT / "mercury_workflow").glob("*.py"):
         copy(file, app / "mercury_workflow" / file.name)
     case = destination / "CASE"
-    for source in (PROJECT / "case_template/Mercury").rglob("*"):
+    template = PROJECT / "case_template" / model
+    for source in template.rglob("*"):
         if source.is_file():
-            target = case / source.relative_to(PROJECT / "case_template/Mercury")
+            target = case / source.relative_to(template)
             if not target.exists():
                 copy(source, target)
-    for folder, program in STAGES.items():
+    stages = MODELS[model]["stages"]
+    for folder, (_, program) in stages.items():
         for name in (program, "run.sh"):
             target = case / folder / name
             target.write_text(launcher(environment_prefix))
@@ -254,7 +271,7 @@ def main(argv=None):
                 if not any(Path(match[2]).resolve().is_relative_to(p) for p in (destination, environment_prefix)):
                     raise ValueError(f"Installed dependency escaped its prefix: {line.strip()}")
     (destination / "installation.json").write_text(json.dumps({
-        "project": str(PROJECT), "source_build": str(BUILD),
+        "project": str(PROJECT), "source_build": str(BUILD), "model": model,
         "case": str(case), "build": str(destination / "runtime/bin"), "runtime_build": "runtime/bin",
         "python": str(python), "python_environment": kind,
         "environment_prefix": str(environment_prefix), "python_environment_mode": "existing",
@@ -262,7 +279,8 @@ def main(argv=None):
         "backend": "single GPU CUDA float64", "work_root": str(destination),
         "runtime": str(runtime), "independent_of_source": not environment_prefix.is_relative_to(PROJECT),
     }, indent=2) + "\n")
-    command([case / "02_MercuryRun/MercuryUns", "--dry-run"], stdout=subprocess.DEVNULL)
-    print(f"\nInstalled {case}\nPython environment: reused/{kind} ({python})\n"
+    run_stage = next(name for name in stages if name.startswith("02_"))
+    command([case / run_stage / MODELS[model]["program"], "--dry-run"], stdout=subprocess.DEVNULL)
+    print(f"\nInstalled {model} {case}\nPython environment: reused/{kind} ({python})\n"
           "No simulation started. Begin with:\n"
           f"cd {case / '01_Meshgen'}\n./mpcns_pre", flush=True)

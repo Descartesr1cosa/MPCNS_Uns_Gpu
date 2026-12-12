@@ -1,0 +1,6 @@
+# 01 建立火星网格（无固体层，内边界 = 100 km 高度）。运行 ./mpcns_pre。
+task: generate
+output_dir: geometry
+nproc: 1                    # 单 GPU 需要完整单分区网格。
+write_vtk: false
+settings: [mesh.txt, partition.txt]

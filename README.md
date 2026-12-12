@@ -1,4 +1,7 @@
-# MPCNS_Uns_Gpu：水星单卡版本
+# MPCNS_Uns_Gpu：水星、月球、火星单卡版本
+
+月球与火星的安装、运行、验证和限制见 **[月球与火星 GPU 版本](docs/LunarMarsGpu.md)**：
+`bash install.sh <目录> Lunar` 或 `Mars`。下文以水星为例。
 
 在 Python 中驱动 CUDA float64 求解器。使用方式与 CPU 项目一致：安装生成 `CASE`，进入编号目录，修改 `config.yml` / `*.txt`，运行该目录中的程序。
 

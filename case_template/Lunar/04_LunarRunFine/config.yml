@@ -1,0 +1,9 @@
+# 04 细网格续算。运行 ./LunarUns 或 ./run.sh。
+task: run
+geometry_dir: ../03_LunarRefine/geometry
+init_fields: ../03_LunarRefine/geometry/fine_fields.unsb
+restart_checkpoint: ""       # 本阶段已开始后用 DATA/latest.npz / final.npz 继续。
+output_dir: DATA
+device: 0
+nproc: 1
+settings: [../02_LunarRun/physics.txt, ../02_LunarRun/numerics.txt, run.txt]

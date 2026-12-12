@@ -1,0 +1,11 @@
+//=============================================================================
+// Moon RUN CONTROL of the fine run.  Physics / numerics are those of ../02_LunarRun (edit them there).
+//=============================================================================
+double max_Time        30.0     // continues from the time of init_fields (coarse run: 20)
+double max_Nstep       100000000
+int    log_every       1000
+int    output_step     10000    // steps between ParaView dumps
+// string output_times_s 60 68 90 180 300   // dumps at these times [s]
+int    restart_step    10000    // steps between rewrites of DATA/fields_final.unsb
+bool   write_vtk       1
+bool   write_fields    1

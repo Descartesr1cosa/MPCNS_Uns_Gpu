@@ -3,6 +3,7 @@
 from pathlib import Path
 import os
 from mercury_workflow.paths import PROJECT, ROOT, WORK_ROOT, BUILD_ROOT, RUNTIME_ROOT
+from mercury_workflow.models import MODELS
 # TMP remains an alias for the low-level CLI and historical validation scripts.
 TMP = WORK_ROOT
 def confined(path):
@@ -54,8 +55,8 @@ import numpy as np
 DP = ct.POINTER(ct.c_double)
 IP = ct.POINTER(ct.c_int64)
 def ptr(a): return a.ctypes.data_as(DP)
-def library():
-    lib = ct.CDLL(str(BUILD_ROOT/"libmercury_gpu.so"))
+def library(model="Mercury"):
+    lib = ct.CDLL(str(BUILD_ROOT/MODELS[model]["library"]))
     lib.mg_create.argtypes = [ct.c_char_p, ct.c_int]; lib.mg_create.restype = ct.c_void_p
     lib.mg_destroy.argtypes = [ct.c_void_p]
     lib.mg_device.argtypes = [ct.c_void_p]; lib.mg_device.restype = ct.c_char_p
@@ -63,14 +64,19 @@ def library():
     lib.mg_config_size.restype = ct.c_size_t
     lib.mg_step.argtypes = [ct.c_void_p, ct.c_double]; lib.mg_step.restype = ct.c_double
     lib.mg_info.argtypes = [ct.c_void_p, DP, IP]
-    lib.mg_state.argtypes = [ct.c_void_p, DP, DP, DP, DP, ct.c_int, ct.c_double, ct.c_int64]
+    # Mercury passes the two species separately, the other models one species-major array.
+    fields = 4 if model == "Mercury" else 3
+    lib.mg_state.argtypes = [ct.c_void_p, *([DP]*fields), ct.c_int, ct.c_double, ct.c_int64]
     return lib
-def read_bundle(path, lib):
-    arrays = re.findall(r"X\((int|V|double),(\w+)\)", (PROJECT/"gpu/model.h").read_text())
+def read_bundle(path, lib, model="Mercury"):
+    arrays = []
+    for header in MODELS[model]["headers"]:
+        arrays += re.findall(r"X\((int|V|double),(\w+)\)", (PROJECT/header).read_text())
     out = {}
     with open(path,"rb") as f:
         magic, version = struct.unpack("<QQ", f.read(16))
-        if magic != 0x344750554352454D or version != 1: raise ValueError("Invalid bundle")
+        expected = {"Mercury": 0x344750554352454D, "Lunar": 0x3152414E554C474D, "Mars": 0x315352414D55474D}[model]
+        if magic != expected or version != 1: raise ValueError(f"Invalid {model} bundle")
         f.seek(lib.mg_config_size(),1)
         for typ, name in arrays:
             n, = struct.unpack("<Q",f.read(8))
@@ -86,10 +92,22 @@ def digest(path):
     with open(path,"rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""): h.update(block)
     return h.hexdigest()
-class Mercury:
-    def __init__(self,bundle,device=0):
-        self.bundle=Path(bundle).resolve();self.lib=library()
-        self.mesh=read_bundle(self.bundle,self.lib)
+def write_state(path, state, step, t, model="Mercury"):
+    """Exchange file read by the native adapter (state_in=...)."""
+    species = MODELS[model]["species"]
+    nc, nf = len(state["U_"+species[0]]), len(state["Phi"])
+    with open(path, "wb") as f:
+        if model == "Mercury":
+            f.write(struct.pack("<Qqqqd", 0x315354415443524D, nc, nf, step, t))
+        else:
+            f.write(struct.pack("<Qqqqqd", 0x315441545344484D, len(species), nc, nf, step, t))
+        for key in [*("U_"+s for s in species), "Phi"]:
+            np.asarray(state[key], dtype="<f8").tofile(f)
+class Solver:
+    def __init__(self,bundle,device=0,model="Mercury"):
+        self.model=model;self.species=MODELS[model]["species"]
+        self.bundle=Path(bundle).resolve();self.lib=library(model)
+        self.mesh=read_bundle(self.bundle,self.lib,model)
         self.hash=digest(self.bundle)
         self.handle=self.lib.mg_create(os.fsencode(self.bundle),device)
         if not self.handle: raise RuntimeError(self.lib.mg_error().decode())
@@ -97,17 +115,27 @@ class Mercury:
     def close(self):
         if self.handle: self.lib.mg_destroy(self.handle);self.handle=None
     def info(self):
-        x=np.zeros(4);i=np.zeros(5,dtype=np.int64)
+        x=np.zeros(4);i=np.zeros(6,dtype=np.int64)
         self.lib.mg_info(self.handle,ptr(x),i.ctypes.data_as(IP))
-        return dict(time=float(x[0]),dt=float(x[1]),induction_residual=float(x[2]),
-                    gamma=float(x[3]),nc=int(i[0]),nf=int(i[1]),ne=int(i[2]),
-                    step=int(i[3]),induction_iterations=int(i[4]))
+        out=dict(time=float(x[0]),dt=float(x[1]),induction_residual=float(x[2]),
+                 gamma=float(x[3]),nc=int(i[0]),nf=int(i[1]),ne=int(i[2]),
+                 step=int(i[3]),induction_iterations=int(i[4]))
+        if self.model=="Lunar": out["floored"]=int(i[5])   # cells lifted to the density floor since (re)start
+        return out
+    def _buffers(self, info):
+        nc=info["nc"]
+        if self.model=="Mercury":
+            return [np.empty((nc,5)),np.empty((nc,5)),np.empty(info["nf"]),np.empty(info["ne"])]
+        return [np.empty((len(self.species),nc,5)),np.empty(info["nf"]),np.empty(info["ne"])]
+    def keys(self):
+        return [*("U_"+s for s in self.species), "Phi", "correction"]
     def state(self):
-        info=self.info()
-        arrays=[np.empty((info["nc"],5)),np.empty((info["nc"],5)),np.empty(info["nf"]),np.empty(info["ne"])]
+        arrays=self._buffers(self.info())
         if self.lib.mg_state(self.handle,*(ptr(a) for a in arrays),0,0.,0):
             raise RuntimeError(self.lib.mg_error().decode())
-        return dict(zip(("U_H","U_Na","Phi","correction"),arrays))
+        if self.model!="Mercury":
+            arrays=[*arrays[0],arrays[1],arrays[2]]
+        return dict(zip(self.keys(),arrays))
     def step(self,cap):
         dt=self.lib.mg_step(self.handle,cap)
         if dt<=0: raise RuntimeError(self.lib.mg_error().decode())
@@ -121,12 +149,18 @@ class Mercury:
         info["divB_relative"]=float(np.max(np.abs(div)/np.maximum(den,1e-300)))
         info["divB_per_volume"]=float(np.max(np.abs(div)/V))
         info["finite"]=all(bool(np.isfinite(a).all()) for a in state.values())
-        for species in ("H","Na"):
+        for species in self.species:
             u=state["U_"+species][fluid];rho=u[:,0]
             pressure=(info["gamma"]-1)*(u[:,4]-.5*np.sum(u[:,1:4]**2,axis=1)/rho)
             info["min_rho_"+species]=float(rho.min())
             info["min_p_"+species]=float(pressure.min())
             info["mass_"+species]=float(np.sum(rho*V[fluid]))
+            if self.model!="Mercury":
+                info["max_rho_"+species]=float(rho.max())
+                info["max_u_"+species]=float(np.max(np.linalg.norm(u[:,1:4],axis=1)/rho))
+        if self.model!="Mercury":
+            b=np.add.reduceat(m["recon"]*state["Phi"][m["cf"]][:,None],m["cp"][:-1],axis=0)+m["bg"]
+            info["max_B"]=float(np.max(np.linalg.norm(b[fluid],axis=1)))
         return info
     def save(self,path):
         path=confined(path);path.parent.mkdir(parents=True,exist_ok=True)
@@ -135,22 +169,24 @@ class Mercury:
             np.savez(f,version=np.array(1),bundle_sha256=self.hash,time=info["time"],step=info["step"],**state)
         os.replace(temporary,path)
         raw=confined(path.with_suffix(".state"))
-        with raw.open("wb") as f:
-            f.write(struct.pack("<Qqqqd",0x315354415443524D,info["nc"],info["nf"],info["step"],info["time"]))
-            for key in ("U_H","U_Na","Phi"):state[key].astype("<f8").tofile(f)
+        write_state(raw,state,info["step"],info["time"],self.model)
         return self.diagnostics(state)
     def restore(self,path):
         with np.load(path,allow_pickle=False) as z:
             if int(z["version"])!=1 or str(z["bundle_sha256"])!=self.hash:
                 raise ValueError("Checkpoint version or mesh/physics bundle mismatch")
-            info=self.info();shapes=[(info["nc"],5),(info["nc"],5),(info["nf"],),(info["ne"],)]
-            a=[np.ascontiguousarray(z[k],dtype=np.float64) for k in ("U_H","U_Na","Phi","correction")]
+            info=self.info();nc=info["nc"]
+            shapes=[*([(nc,5)]*len(self.species)),(info["nf"],),(info["ne"],)]
+            a=[np.ascontiguousarray(z[k],dtype=np.float64) for k in self.keys()]
             if any(x.shape!=shape or not np.isfinite(x).all() for x,shape in zip(a,shapes)):
                 raise ValueError("Invalid checkpoint arrays")
             t=float(z["time"]);step=int(z["step"])
             if not np.isfinite(t) or step<0: raise ValueError("Invalid checkpoint time/step")
+            if self.model!="Mercury":
+                a=[np.ascontiguousarray(np.stack(a[:-2])),a[-2],a[-1]]
             if self.lib.mg_state(self.handle,*(ptr(x) for x in a),1,t,step):
                 raise RuntimeError(self.lib.mg_error().decode())
+Mercury = Solver  # the Mercury tools construct Mercury(bundle, device)
 
 def command(args,log):
     with confined(log).open("w") as f:

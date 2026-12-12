@@ -1,0 +1,16 @@
+//=============================================================================
+// Moon NUMERICS: time step, reconstruction, induction solver.  Shared by 02_LunarRun and 04_LunarRunFine.
+// Physics: physics.txt.  Time / output control: run.txt.
+//=============================================================================
+double CFL                0.8          // dt = CFL V / sum_f (|u.n| + c_fast) A   (LunarZ3: 0.8); forward Euler fluid + semi-implicit induction
+bool   second_order       0            // 0 = first order (robust); 1 = limited linear reconstruction (MUSCL)
+double recon_rel_limit    0.25         // positivity limiter of the 2nd-order reconstruction (rho, p within +-25 % of the cell mean)
+double cuct               0.5          // strength of the UCT part of the ideal EMF
+double p_floor            1e-10        // pressure floor (nondimensional; solar wind p = 7.8e-3)
+
+//--- semi-implicit induction: Hall + interior resistivity, E is the unknown (GMRES, warm-started)
+double induction_rtol     1e-4
+int    induction_max_it   1000         // startup on a coarse 6-rank mesh can exhaust 100 iterations before reaching rtol
+int    induction_restart  20
+bool   induction_ilu      1            // block-Jacobi ILU(0) preconditioner of the resistive part (the stiff insulating layer)
+double induction_ilu_shift 0.3

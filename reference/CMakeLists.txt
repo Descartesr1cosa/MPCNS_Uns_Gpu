@@ -58,9 +58,8 @@ if(UNS_BUILD_MERCURY)
   if(MPI_CXX_FOUND)
     add_subdirectory(Common)
     add_subdirectory(MercuryUns)
-
-
-
+    add_subdirectory(MarsUns)
+    add_subdirectory(LunarUns)
   else()
     message(STATUS "MPI not found: MercuryUns, MarsUns, LunarUns and uns_comm are skipped")
   endif()
@@ -76,3 +75,9 @@ endif()
 add_executable(mercury_export ../gpu/export.cpp)
 target_include_directories(mercury_export PRIVATE ../gpu)
 target_link_libraries(mercury_export PRIVATE mercury_core)
+
+foreach(model lunar mars)
+  add_executable(${model}_export ../gpu/${model}_export.cpp)
+  target_include_directories(${model}_export PRIVATE ../gpu)
+  target_link_libraries(${model}_export PRIVATE ${model}_core)
+endforeach()
