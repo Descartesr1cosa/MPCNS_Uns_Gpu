@@ -198,7 +198,7 @@ def prepare_case(a):
     work=confined(TMP/"run"/a.name)
     work.mkdir(parents=True,exist_ok=True)
     if (work/"mercury.bundle").exists(): raise ValueError(f"Case already exists: {work}; choose a new --name")
-    template=PROJECT/"reference/case_template/Mercury"
+    template=PROJECT/"case_template/Mercury"
     overrides=list(a.set)
     geometry = Path(a.geometry).resolve() if a.geometry else work/"geometry"
     if not a.geometry:

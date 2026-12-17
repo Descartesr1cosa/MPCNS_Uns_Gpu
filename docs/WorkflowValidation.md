@@ -75,7 +75,7 @@
 | 旧 prepare/run/convert CLI | 成功；CPU/GPU 3 步时间一致，最大相对 L2 差 1.92e-16 |
 | CPU 参考源码 | SOURCE_MANIFEST.json 中 130 个文件 SHA-256 未改变 |
 
-历史机器记录：[Workflow.json](../validation/Workflow.json)、[LegacyCompatibility.json](../validation/LegacyCompatibility.json)。
+历史机器记录：[Workflow.json](../validation/Workflow.json)。
 历史小网格目录：`/workspace/case/Mercury4/tmp/workflow_test_1796663447970233609`。其中的旧 tmp 路径是当时的测试位置，不是当前安装限制。
 
 ## 重复验证

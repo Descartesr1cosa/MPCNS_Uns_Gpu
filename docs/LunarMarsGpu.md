@@ -85,7 +85,7 @@ python -B tools/test_models.py    Mars  --device 1     # 安装到运行的整�
 ## 未做与注意
 
 - 长时间稳定性未测：月球细网格只跑了 200 步（模板目标 t=30），火星只在默认粗网格上跑到 t=1。
-- 月球模型本身的未决问题（参考表 `Conductivity=inf` 的含义、屏蔽半径差异，见 `reference/LunarUns/docs/Lunar.md`）原样保留。
+- 月球模型本身的未决问题（参考表 `Conductivity=inf` 的含义、屏蔽半径差异，见 `MPCNS_Uns` 的 `LunarUns/docs/Lunar.md`）原样保留。
 - 火星与 CPU 版一样只有一套网格两步流程，没有加密续算阶段。
 
 ## 代码位置

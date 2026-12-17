@@ -2,7 +2,7 @@
 
 本项目先迁移水星模拟。使用 Python 驱动 CUDA/C++ 求解器，单张 GPU、全程 float64。网格生成、参数解析和结果导出复用原 C++ 实现；流体通量、空间重构、源项、回旋积分、UCT 电动势、CT 磁场更新、Hall/电阻算子及 GMRES 大向量运算在 GPU 上执行。GMRES 的小型 Hessenberg 矩阵和迭代控制留在 CPU。
 
-原项目 `/workspace/case/Mercury4/MPCNS_Uns` 未改动。`reference/` 是所需源代码的独立副本，数值源文件保持不变；其中 Earth 的文件仅用于原网格预处理器已有的链接依赖，不表示已迁移地球模型。`SOURCE_MANIFEST.json` 记录 130 个参考源文件的 SHA256。仅参考副本的 CMake 入口作了目标裁剪和适配器添加。
+原项目 `/workspace/case/Mercury4/MPCNS_Uns` 未改动。`reference/` 是所需源代码的独立副本，数值源文件保持不变；其中 Earth 的文件仅用于原网格预处理器已有的链接依赖，不表示已迁移地球模型。`SOURCE_MANIFEST.json` 记录 103 个参考源文件的 SHA256（精简 reference/ 后保留的、与原项目一致的文件）。仅参考副本的 CMake 入口作了目标裁剪和适配器添加。
 
 以下旧版验证数据保留在 `/workspace/case/Mercury4/tmp`。当前工作目录已可配置，默认是源码目录/run；输出校验跟随所选工作目录。新版安装器复用按依赖清单准备的 Python 环境并复制运行依赖，不改现有 Conda 环境、MPI/CUDA 安装或 shell 配置。现有 MPI 包装器需要的 `OPAL_PREFIX` 等变量仅对子进程设置。
 
@@ -64,7 +64,7 @@ bash ../MPCNS_Uns_Gpu/tools/run.sh prepare --name my_mercury_o2 \
   --set second_order=1 --set recon_rel_limit=0.25
 ```
 
-准备后配置已打包到 `mercury.bundle`；修改物理/数值参数应新建 bundle。`prepare --set KEY=VALUE` 沿用原程序参数命名。它读取 `reference/case_template/Mercury/02_MercuryRun/{physics,numerics}.txt`，路径和时间上限由 Python 命令控制。`--ncube`、`--nr`、`--nsolid` 控制生成的网格。
+准备后配置已打包到 `mercury.bundle`；修改物理/数值参数应新建 bundle。`prepare --set KEY=VALUE` 沿用原程序参数命名。它读取 `case_template/Mercury/02_MercuryRun/{physics,numerics}.txt`，路径和时间上限由 Python 命令控制。`--ncube`、`--nr`、`--nsolid` 控制生成的网格。
 
 已有单分区网格与原场文件：
 
@@ -139,6 +139,6 @@ cd /workspace/case/Mercury4/tmp
 - `gpu/kernels.cuh`：CUDA 物理和离散算子。
 - `gpu/solver.cu`：设备内存管理、GMRES、时间推进和 ctypes 接口。
 - `tools/build.sh`、`tools/run.sh`、`tools/validate.py`：构建、启动及回归。
-- `reference/`：原程序所需参考代码及参数模板。
+- `reference/`：原程序所需参考代码（不含文档、模板和 Earth 求解器）。
 
 236 万单元参考网格的显存容量、同起点速度对照和长段测试记录：[单卡容量与稳定性](MercurySingleGpuCapacityAndStability.md)。
