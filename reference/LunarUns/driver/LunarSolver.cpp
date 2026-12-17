@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 
 #include "diagnostics/DivB.h"
@@ -61,6 +62,14 @@ LunarParams LunarParams::from_params(const Params &pin)
     if (!(m.surface_eta_scale > 0) || !std::isfinite(m.surface_eta_scale))
         throw std::runtime_error("lunar_surface_eta_scale must be finite and positive (diagnostic; default 1)");
     m.sigma = ConductivityProfile::from_params(p, m.mu0, m.U, m.L);
+    m.crustal = p.get_bool("lunar_crustal_field", false);
+    m.crustal_file = p.get_string("lunar_crustal_file", "");
+    m.crustal_nmax = p.get_int("lunar_crustal_nmax", 60);
+    m.crustal_scale = p.get_double("lunar_crustal_scale", 1.0);
+    m.subsolar_lon_deg = p.get_double("lunar_subsolar_lon_deg", 0.0);
+    m.subsolar_lat_deg = p.get_double("lunar_subsolar_lat_deg", 0.0);
+    if (m.crustal && m.crustal_file.empty()) throw std::runtime_error("lunar_crustal_field 1 needs lunar_crustal_file");
+    if (m.crustal && m.crustal_nmax < 1) throw std::runtime_error("lunar_crustal_nmax must be >= 1");
 
     Config &c = m.cfg;
     const Scales &sc = c.sc;
@@ -158,6 +167,32 @@ void LunarSolver::initialize()
     // background: uniform IMF (no intrinsic lunar dipole)
     PhiAdd_.assign(cx.n_faces(), 0.0);
     for (Id f = 0; f < cx.n_faces(); ++f) PhiAdd_[f] = dot(cfg_.B_imf, geo_.face_area[f]);
+    if (prm_.crustal)
+    {
+        // Remanent field: A.dl on every edge from the vector potential of the spherical-harmonic model, then the discrete curl d1,
+        // so the background flux stays divergence free to round-off.  Edge values depend only on the two end nodes, hence are
+        // identical on every rank holding the edge.
+        std::ifstream in(prm_.crustal_file);
+        if (!in) throw std::runtime_error("cannot open crustal field file " + prm_.crustal_file);
+        CrustalField model;
+        model.read(in, prm_.crustal_nmax, prm_.L, prm_.crustal_file);
+        model.set_orientation(prm_.subsolar_lon_deg, prm_.subsolar_lat_deg);
+        model.set_scale(prm_.crustal_scale);
+        const double to_nd = 1e-9 / prm_.B; // nT -> B_ref
+        std::vector<double> A(cx.n_edges(), 0.0);
+        for (Id e = 0; e < cx.n_edges(); ++e)
+        {
+            Id a, b;
+            cx.edge_nodes(e, a, b);
+            const Vec3 &xa = lm_.mesh.x[a], &xb = lm_.mesh.x[b];
+            A[e] = to_nd * model.edge_integral({xa.x, xa.y, xa.z}, {xb.x, xb.y, xb.z});
+        }
+        for (Id f = 0; f < cx.n_faces(); ++f)
+            for (auto k = cx.f2e.begin(f); k < cx.f2e.end(f); ++k) PhiAdd_[f] += cx.f2e.sgn[k] * A[cx.f2e.idx[k]];
+        if (rank_ == 0)
+            std::printf("[Lunar crustal field] %s, degree <= %d (file R = %.1f km), scale %.3g, sub-solar point lon %.1f lat %.1f deg\n", prm_.crustal_file.c_str(), model.nmax(),
+                        model.radius() * prm_.L * 1e-3, prm_.crustal_scale, prm_.subsolar_lon_deg, prm_.subsolar_lat_deg);
+    }
     BaddCell_.assign(3 * nc, 0.0);
     const auto b = reconstruct_cell_vector(cx, geo_, PhiAdd_.data(), cx.n_cells());
     for (Id c = 0; c < cx.n_cells(); ++c) { BaddCell_[3 * S(c)] = b[c].x; BaddCell_[3 * S(c) + 1] = b[c].y; BaddCell_[3 * S(c) + 2] = b[c].z; }

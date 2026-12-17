@@ -5,5 +5,6 @@ init_fields: ../03_LunarRefine/geometry/fine_fields.unsb
 restart_checkpoint: ""       # 本阶段已开始后用 DATA/latest.npz / final.npz 继续。
 output_dir: DATA
 device: 0
+lunar_crustal_file: ../02_LunarRun/LunarSVM_SHC_v01.dat   # 剩磁数据（../02_LunarRun/physics.txt 中 lunar_crustal_field 1 时使用）。
 nproc: 1
 settings: [../02_LunarRun/physics.txt, ../02_LunarRun/numerics.txt, run.txt]

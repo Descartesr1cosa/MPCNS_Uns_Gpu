@@ -9,6 +9,8 @@
 //  F  upstream plane wave (step): with the Lorentz force off, B_z 2 -> 12 nT and a pressure-balanced density step 5 -> 10 cm^-3 are carried
 //     passively; after t the front sits at x0 - |u| t (half-way crossing), the states away from the front converge with h, div B at round-off
 //  G  wave forms of the upstream plane wave (ramp, smooth, sine, table) and the phase (plane x0, convection with |u|)
+//  H  remanent (crustal) field: g_1^0 dipole against the closed form, curl A = B, the sub-solar rotation, continuity at the pole;
+//     on the Moon mesh: div B of the background flux at round-off and the face fluxes converge to B.n of the model
 #include <mpi.h>
 
 #include <cmath>
@@ -20,6 +22,7 @@
 #include "TestUtil.h"
 #include "diagnostics/DivB.h"
 #include "driver/LunarSolver.h"
+#include "physics/CrustalField.h"
 #include "induction/Faraday.h"
 #include "uns/complex/Validate.h"
 #include "uns/generate/HexMesh.h"
@@ -280,6 +283,96 @@ void test_wave_forms(int rank)
 }
 } // namespace
 
+// ------------------------------------------------------------------------------------------------ H
+void write_coefficients(const char *name)
+{
+    std::ofstream f(name);
+    f << "  test coefficients\n   R = 1737.4 km\n    n    m           g           h\n";
+    for (int n = 1; n <= 4; ++n)
+        for (int m = 0; m <= n; ++m)
+            f << " " << n << " " << m << " " << 10.0 * std::sin(1.7 * n + 0.9 * m + 0.3) / n << " " << (m ? 10.0 * std::cos(2.3 * n - 1.1 * m) / n : 0.0) << "\n";
+}
+
+void test_crustal(MPI_Comm comm, int rank, int np)
+{
+    const char *file = "test_lunar_crustal.txt", *dip = "test_lunar_crustal_dipole.txt";
+    if (rank == 0)
+    {
+        write_coefficients(file);
+        std::ofstream d(dip);
+        d << "R = 1737.4 km\n 1 0 1.0 0.0\n";
+    }
+    MPI_Barrier(comm);
+    auto load = [](const char *f, int nmax) { CrustalField m; std::ifstream in(f); m.read(in, nmax, 1.7374e6, f); return m; };
+    // g_1^0 = 1: B_r = 2 (R/r)^3 cos(theta), B_theta = (R/r)^3 sin(theta)  (R = 1 here)
+    {
+        CrustalField m = load(dip, 4);
+        const double x = 0.6, y = -0.9, z = 1.3, r = std::sqrt(x * x + y * y + z * z), ct = z / r, st = std::sqrt(1 - ct * ct), r3 = 1 / (r * r * r);
+        const CrustalField::Vec B = m.field({x, y, z});
+        const double Br = (B[0] * x + B[1] * y + B[2] * z) / r;
+        const double Bt = (B[0] * x * z / std::hypot(x, y) + B[1] * y * z / std::hypot(x, y) - B[2] * std::hypot(x, y)) / r; // along theta_hat
+        CHECK(std::abs(Br - 2 * r3 * ct) < 1e-12 && std::abs(Bt - r3 * st) < 1e-12);
+    }
+    CrustalField m = load(file, 4);
+    // curl A = B (central differences of the vector potential), away from the pole and in several quadrants
+    double worst = 0;
+    for (const CrustalField::Vec p : {CrustalField::Vec{1.4, 0.3, 0.8}, {-0.9, 1.2, -0.7}, {0.2, -1.6, 0.5}, {-1.1, -0.8, -1.3}, {2.5, 0.4, -0.3}})
+    {
+        const double h = 1e-4;
+        auto A = [&](int c, int d, double s) { CrustalField::Vec q = p; q[d] += s; return m.vector_potential(q)[c]; };
+        auto dA = [&](int c, int d) { return (A(c, d, h) - A(c, d, -h)) / (2 * h); };
+        const CrustalField::Vec curl{dA(2, 1) - dA(1, 2), dA(0, 2) - dA(2, 0), dA(1, 0) - dA(0, 1)}, B = m.field(p);
+        const double nb = std::sqrt(B[0] * B[0] + B[1] * B[1] + B[2] * B[2]);
+        for (int k = 0; k < 3; ++k) worst = std::max(worst, std::abs(curl[k] - B[k]) / nb);
+    }
+    // sub-solar rotation: lon 90 deg means e_x = Moon-fixed y, e_y = -Moon-fixed x
+    CrustalField rot = load(file, 4);
+    rot.set_orientation(90.0, 0.0);
+    const CrustalField::Vec ps{0.7, -0.4, 1.1};
+    const CrustalField::Vec Bm = m.field({-ps[1], ps[0], ps[2]}), Bs = rot.field(ps); // simulation point -> Moon-fixed point (-y, x, z)
+    const double rot_err = std::max({std::abs(Bs[0] - Bm[1]), std::abs(Bs[1] + Bm[0]), std::abs(Bs[2] - Bm[2])});
+    // the field is smooth on the axis (the axis point is nudged by 1e-7 rad)
+    const CrustalField::Vec Ba = m.field({0, 0, 1.3}), Bb = m.field({1e-3, 0, 1.3});
+    const double pole = std::max({std::abs(Ba[0] - Bb[0]), std::abs(Ba[1] - Bb[1]), std::abs(Ba[2] - Bb[2])}) / std::abs(Ba[2]);
+    if (rank == 0) std::printf("[H crustal] curl A - B %.2e, rotation %.2e, pole continuity %.2e\n", worst, rot_err, pole);
+    CHECK(worst < 1e-6);
+    CHECK(rot_err < 1e-12);
+    CHECK(pole < 5e-3);
+    // Moon mesh: the background flux is d1 of the edge integrals; its flux through faces away from the Moon approximates B.n
+    double err_prev = 0;
+    for (int ncube : {6, 12})
+    {
+        LocalMesh lm = local_of(ball_mesh(ncube, ncube / 2, ncube + 6, 0.4, 3.0), np, rank);
+        Params p = base_params();
+        p.set_override("lunar_crustal_field=1");
+        p.set_override(std::string("lunar_crustal_file=") + file);
+        p.set_override("lunar_crustal_nmax=4");
+        p.set_override("sw_B_nT=0,0,0");
+        LunarSolver s(comm, lm, LunarParams::from_params(p));
+        s.initialize();
+        const CellComplex &cx = lm.mesh.cx;
+        double num = 0, den = 0;
+        for (Id f = 0; f < cx.ent[2].n_owned; ++f)
+        {
+            const Vec3 &c = s.geometry().face_center[f];
+            if (norm(c) < 1.3 || norm(c) > 2.2) continue;
+            const Vec3 A = s.geometry().face_area[f];
+            const CrustalField::Vec B = m.field({c.x, c.y, c.z});
+            const double ref = B[0] * A.x + B[1] * A.y + B[2] * A.z, d = s.phi_add()[f] - ref;
+            num += d * d;
+            den += ref * ref;
+        }
+        double g[2] = {num, den}, gs[2];
+        MPI_Allreduce(g, gs, 2, MPI_DOUBLE, MPI_SUM, comm);
+        const double err = std::sqrt(gs[0] / gs[1]), div = s.diagnostics().div_b;
+        if (rank == 0) std::printf("[H crustal mesh, ncube=%d, np=%d] div B %.2e, face-flux error %.3e\n", ncube, np, div, err);
+        CHECK(div < 1e-12);
+        CHECK(err < 0.1);
+        if (err_prev > 0) CHECK(err < 0.5 * err_prev);
+        err_prev = err;
+    }
+}
+
 int main(int argc, char **argv)
 {
     MPI_Init(&argc, &argv);
@@ -292,6 +385,7 @@ int main(int argc, char **argv)
     test_resistive_decay(MPI_COMM_WORLD, rank, np);
     test_moon(MPI_COMM_WORLD, rank, np);
     test_wave_forms(rank);
+    test_crustal(MPI_COMM_WORLD, rank, np);
     {
         const double e1 = test_plane_wave(MPI_COMM_WORLD, rank, np, 40), e2 = test_plane_wave(MPI_COMM_WORLD, rank, np, 80);
         CHECK(e2 < 0.5 * e1); // the residual is numerical diffusion of the front: it shrinks fast with h

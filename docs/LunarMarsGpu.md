@@ -24,6 +24,16 @@ bash install.sh /path/to/mars_run  Mars  --env-path /path/to/envs/mpcns-gpu
 月球另支持 CPU 版的 `output_times_s`（步长落在指定秒数，写 VTK 和 `DATA/fields_tXXXXX.XXXs.unsb`）、`max_Time_s`
 和时变来流 `sw_wave`（step / ramp / smooth / sine / table）。火星壳场用 `is_Crustal_Bfield 1`，偶极子表由 `config.yml` 指定。
 
+## 月球剩磁（默认关闭）
+
+与 CPU 版 `MPCNS_Uns` 是同一份代码：背景场在 CPU 适配器里初始化（`reference/LunarUns/physics/CrustalField.*`），导出为数据包里的 `pbg`（面通量）和 `bg`（单元场），GPU 内核不需要改。
+
+- 开关与参数在 `physics.txt`：`lunar_crustal_field 1`、`lunar_crustal_nmax`（默认 30）、`lunar_subsolar_lon_deg`、`lunar_subsolar_lat_deg`、`lunar_crustal_scale`。数据路径 `lunar_crustal_file` 写在 `config.yml`（02 与 04），相对路径以配置文件所在目录为基准。
+- 数据 `case_template/Lunar/02_LunarRun/LunarSVM_SHC_v01.dat`（Tsunakawa 等 2015 SVM 球谐系数）随安装复制到 `CASE/02_LunarRun/`；来源、许可和 md5 见同目录 `LunarSVM_SHC_v01.dat.SOURCE.txt`。数据文件按下载时的字节保存（`.gitattributes` 中 `-text`）。
+- 原理、参数含义和验证见 `MPCNS_Uns` 的 `LunarUns/docs/Lunar.md`“月球剩磁”一节。
+- 校验：带剩磁时 GPU 与 CPU 单核对比 20 步，U_H 相对差 1.7×10⁻¹³，Φ 相对差 4×10⁻¹⁰（15.2 万单元，GMRES 容差内）；数据包中背景通量的 div B 为 2×10⁻¹⁶。
+- 关闭时（默认）数据包与之前逐位相同，不读取数据文件。
+
 ## 与 CPU 版的差别
 
 | 项目 | 说明 |

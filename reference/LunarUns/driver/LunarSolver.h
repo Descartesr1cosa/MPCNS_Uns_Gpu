@@ -25,6 +25,7 @@
 #include "induction/IdealEMF.h"
 #include "induction/ImplicitInduction.h"
 #include "physics/Conductivity.h"
+#include "physics/CrustalField.h"
 #include "physics/UpstreamWave.h"
 #include "uns/comm/Exchanger.h"
 #include "uns/core/Params.h"
@@ -47,6 +48,12 @@ struct LunarParams
     bool absorbing = true;          // absorbing surface; 0 = slip wall
     double surface_eta_scale = 1.0; // diagnostic only: scale resistivity on solid/fluid surface edges, without changing the interior profile
     ConductivityProfile sigma;
+    // lunar remanent (crustal) field added to the static background: spherical-harmonic model, see physics/CrustalField.h
+    bool crustal = false;
+    std::string crustal_file;
+    int crustal_nmax = 60;
+    double crustal_scale = 1.0;                  // multiplies the model (diagnostic; 1 = as published)
+    double subsolar_lon_deg = 0.0, subsolar_lat_deg = 0.0;   // Moon-fixed longitude / latitude of the sub-solar point
     UpstreamWave wave;              // time-dependent solar wind as a plane wave (sw_wave = none: steady)
     double time_unit_s = 4.3435;    // L_ref / U_ref
     std::vector<double> output_times; // nondimensional times with a ParaView dump + fields file (output_times_s)

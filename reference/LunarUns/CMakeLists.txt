@@ -2,6 +2,7 @@
 # Lunar-specific code only (see docs/Lunar.md); flux, CT, UCT EMF, implicit Hall/resistive solve, boundaries and IO come from Common/.
 add_library(lunar_core STATIC
     physics/Conductivity.cpp
+    physics/CrustalField.cpp
     physics/UpstreamWave.cpp
     driver/LunarSolver.cpp)
 uns_target_defaults(lunar_core)

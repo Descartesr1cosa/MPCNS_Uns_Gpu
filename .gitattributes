@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# 剩磁数据按下载时的字节保存（CRLF），不做换行转换，保证 md5 可核对
+case_template/Lunar/02_LunarRun/LunarSVM_SHC_v01.dat -text

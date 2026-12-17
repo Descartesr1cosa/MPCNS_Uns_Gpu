@@ -61,5 +61,14 @@ double r_min              1.1            // Hall radial taper r_min .. r_max (Lu
 double r_max              1.2
 bool   is_Ambipolar_Efield 1             // electron-pressure force and EMF, p_e = p
 
+//--- remanent (crustal) magnetic field: spherical-harmonic model added to the static background field (off by default).
+//    Data file (path in config.yml: lunar_crustal_file): LunarSVM_SHC_v01.dat, Tsunakawa et al. (2015) SVM model, source in LunarSVM_SHC_v01.dat.SOURCE.txt.
+//    Resolve only what the mesh can carry: nmax <~ 90 / (cell angle at the surface in degrees).  Details: LunarUns/docs/Lunar.md.
+bool   lunar_crustal_field     0            // 1: add the remanent field
+int    lunar_crustal_nmax      30           // highest spherical-harmonic degree used (the file goes up to 450)
+double lunar_crustal_scale     1.0          // multiplies the model (diagnostic; 1 = as published)
+double lunar_subsolar_lon_deg  0.0          // Moon-fixed east longitude / latitude of the sub-solar point = orientation of the crust seen by the solar wind
+double lunar_subsolar_lat_deg  0.0
+
 //--- outer boundary: far field (inflow = solar wind with E = -u x B_imf, outflow = zero gradient by u.n)
 string bc_outer           farfield

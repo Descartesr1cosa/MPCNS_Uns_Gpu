@@ -1,0 +1,14 @@
+LunarSVM_SHC_v01.dat  --  lunar crustal (remanent) magnetic field, spherical-harmonic (Gauss) coefficients
+
+Content   Spherical harmonic coefficients of the surface vector mapping (SVM) model of Tsunakawa et al. (2015), as listed in the file:
+          columns n (degree), m (order), g and h (nT); reference radius R = 1737.4 km; degrees 1..450 (101,925 coefficient lines).
+          Used as  V = R sum (R/r)^(n+1) [g cos(m phi) + h sin(m phi)] P_n^m(cos theta),  B = -grad V  (Schmidt quasi-normalised P, geomagnetic convention).
+Source    Park, H. and Garrick-Bethell, I. (2024), "Spherical Harmonic Coefficients from the SVM by Tsunakawa", Zenodo.
+          https://zenodo.org/records/13352680   DOI 10.5281/zenodo.13352680   (published 2024-08-21)
+          file LunarSVM_SHC_v01.dat, 3,669,509 bytes, md5 8c44173bfeef71db2e3ea51440e97a03
+Original  The Zenodo record describes the data as the "surface vector mapping (SVM) by Tsunakawa et al. (2015) in JGR-Planets".
+          For the full citation of that paper see the Zenodo record above.
+License   Creative Commons Attribution 4.0 (CC BY 4.0), as stated on the Zenodo record.  Please cite the sources above when using the results.
+Integrity The data file is stored byte for byte as downloaded (CRLF line ends).  Check:  md5sum LunarSVM_SHC_v01.dat
+Notes     The coefficient convention (normalisation, east longitude) is the usual geomagnetic one and is not stated in the file.  It was checked by an
+          independent evaluation (scipy) and by the positions of the strongest anomalies (Mare Ingenii, the Crisium antipode).
